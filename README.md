@@ -1,0 +1,77 @@
+# My Settings
+
+macOS için menü çubuğu uygulaması: fare kaydırma ayarı, dosya dönüştürme ve araç çarkları, PDF düzenleyici, metin araçları ve pano geçmişi. Dock'ta simgesi yoktur; her şey menü çubuğundan ve kısayollardan çalışır. Tüm işlemler yerel yapılır, hiçbir veri dışarı gönderilmez.
+
+## Özellikler
+
+- **Kaydırma:** Fare tekerinin yönünü ters çevirir, trackpad'in doğal kaydırması olduğu gibi kalır.
+- **Dönüştürme çarkı (⇧ + sürükle):** Dosyayı sürüklerken Shift'e basınca açılan çarkla görsel, ses, video, belge ve arşiv dönüşümleri.
+- **Araçlar çarkı (⌘ + sürükle):** Seçili dosyalara uyan araçlar. Görsel sıkıştırma ve boyutlandırma, PDF birleştirme ve bölme, toplu yeniden adlandırma, dosya bilgisi, metin çıkarma, Markdown önizleme.
+- **PDF Merkezi:**
+  - Sayfaları döndürme, taşıma, silme, ekleme.
+  - Gerçek metin düzenleme ve ekleme.
+  - Doğrulamalı kalıcı karartma (redaksiyon).
+  - Vurgu, not, şekil, kalem, imza.
+  - OCR ile aranabilir PDF, sıkıştırma, şifreleme.
+  - Orijinal dosya hiçbir zaman değiştirilmez.
+- **Metin Araçları:**
+  - Görselden, PDF'ten ve ekrandan metin çıkarma (Türkçe OCR).
+  - Metin temizleme (Türkçe büyük/küçük harf, sıralama, kırık satır birleştirme).
+  - Canlı önizlemeli Markdown düzenleyici (HTML/PDF dışa aktarma).
+  - QR kod ve metinden görsel üretme.
+- **Pano geçmişi (⌥V):**
+  - Metin, görsel ve dosyalar; arama ve sabitleme.
+  - Şifre alanlarından ve şifre yöneticilerinden gelen kopyalamalar kaydedilmez.
+
+## Gereksinimler
+
+- macOS 14 (Sonoma) veya üstü
+- Derlemek için Xcode 16 veya Swift 6 araç zinciri
+- Ses/video dönüşümleri için indirilen ffmpeg yalnızca Apple Silicon (arm64) içindir.
+
+## Derleme ve kurulum
+
+```bash
+./build.sh            # build/My Settings.app oluşturur
+./build.sh install    # ~/Applications'a kurar ve başlatır
+swift test            # otomatik testler
+```
+
+Uygulama ad-hoc imzalanır. Her yeniden kurulumda macOS Erişilebilirlik iznini sıfırlar. İzni menüdeki "Erişilebilirlik izni gerekli…" öğesinden tekrar verin.
+
+### İzinler
+
+| İzin | Ne için |
+|---|---|
+| Erişilebilirlik | Fare kaydırmasını çevirme, pano geçmişinden doğrudan yapıştırma |
+| Ekran Kaydı | Yalnızca "Ekrandan metin kopyala" |
+
+### Ek bileşenler
+
+ffmpeg (ses/video) ve LibreOffice (Office belgeleri) depoda yoktur. Gerektiğinde Ayarlar ▸ Dönüştürme ▸ Bileşenler'den indirilir. Sürümleri sabittir ve SHA-256 ile doğrulanır. Kurulum yeri `~/Library/Application Support/My Settings/Tools`.
+
+## Proje yapısı
+
+| Klasör | İçerik |
+|---|---|
+| `Sources/MySettingsKit` | Arayüzsüz, test edilen iş mantığı (PDF motoru, OCR, metin, pano) |
+| `Sources/MySettings` | Uygulama ve arayüz (SwiftUI + AppKit) |
+| `Tests/MySettingsKitTests` | XCTest testleri |
+| `Vendor/NashiCore` | Dönüştürme motoru (Nashi, MIT; küçük değişikliklerle) |
+| `Vendor/PDFium` | PDFium kütüphanesi (chromium/8193, derlenmiş) |
+| `Resources/Tools/ExifTool` | ExifTool 13.59 (meta veri okuma) |
+
+Ayrıntılı geliştirme notları: [PLAN.md](PLAN.md).
+
+## Üçüncü taraf yazılımlar
+
+| Bileşen | Lisans | Dosya |
+|---|---|---|
+| [Nashi](https://github.com/orkunisitmak/nashi-app) (NashiCore, çark kodu, çark sesi, JS yardımcıları) | MIT | `Vendor/NashiCore/LICENSE`, `Resources/Nashi/` |
+| [PDFium](https://pdfium.googlesource.com/pdfium/) ([pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) | BSD-3-Clause / Apache-2.0 ve alt bileşen lisansları | `Vendor/PDFium/LICENSE`, `Vendor/PDFium/licenses/` |
+| [ExifTool](https://exiftool.org) | Perl ile aynı koşullar (GPL veya Artistic) | `Resources/Tools/ExifTool/LICENSE` |
+| ffmpeg, LibreOffice | Depoda yok; kullanıcı isteğiyle resmî kaynaktan indirilir | |
+
+## Lisans
+
+My Settings'in kendi kodu [MIT](LICENSE) lisanslıdır. Üçüncü taraf bileşenler yukarıdaki tabloda belirtilen kendi lisanslarıyla dağıtılır.

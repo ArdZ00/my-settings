@@ -1,0 +1,14 @@
+# Swift Package Manager / derleme çıktıları
+.build/
+build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+
+# macOS
+.DS_Store
+._*
+
+# Yerel ayarlar
+.claude/settings.local.json

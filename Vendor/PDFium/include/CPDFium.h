@@ -1,0 +1,10 @@
+// PDFium (BSD-3/Apache-2.0), bblanchon/pdfium-binaries chromium/8193.
+#include "fpdfview.h"
+#include "fpdf_edit.h"
+#include "fpdf_text.h"
+#include "fpdf_save.h"
+#include "fpdf_annot.h"
+#include "fpdf_doc.h"
+#include "fpdf_ppo.h"
+#include "fpdf_transformpage.h"
+#include "fpdf_flatten.h"
