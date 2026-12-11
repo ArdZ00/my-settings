@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import ConversionKit
 import NashiCore
 
 /// Desteklenen görsel uzantıları (sıkıştırma ve boyutlandırma).
@@ -54,7 +55,7 @@ public enum ImageCompressor {
     public static func compress(_ input: URL, settings: CompressionSettings,
                                 token: CancellationToken = .init()) throws -> ImageJobResult {
         guard ImageFiles.isEditable(input) else {
-            throw NashiError.unsupported("\(input.lastPathComponent): bu görsel biçimi sıkıştırılamıyor.")
+            throw ConversionError.notSupported("\(input.lastPathComponent): bu görsel biçimi sıkıştırılamıyor.")
         }
         var options = OperationOptions()
         options.quality = max(0.05, min(1, settings.quality))
@@ -62,7 +63,7 @@ public enum ImageCompressor {
         let originalBytes = ImageFiles.fileSize(input)
         let originalSize = ImageFiles.pixelSize(input)
         guard let output = try ImageEngine.compress(input, options: options, token: token).first else {
-            throw NashiError.failed("Sıkıştırma çıktı üretmedi.")
+            throw ConversionError.failed("Sıkıştırma çıktı üretmedi.")
         }
         return ImageJobResult(input: input, output: output,
                               originalBytes: originalBytes, newBytes: ImageFiles.fileSize(output),
@@ -155,7 +156,7 @@ public enum ImageResizer {
     public static func resize(_ input: URL, settings: ResizeSettings,
                               token: CancellationToken = .init()) throws -> ImageJobResult {
         guard ImageFiles.isEditable(input) else {
-            throw NashiError.unsupported("\(input.lastPathComponent): bu görsel biçimi boyutlandırılamıyor.")
+            throw ConversionError.notSupported("\(input.lastPathComponent): bu görsel biçimi boyutlandırılamıyor.")
         }
         try token.check()
         let originalBytes = ImageFiles.fileSize(input)
@@ -170,7 +171,7 @@ public enum ImageResizer {
         if ext == "heif" { ext = "heic" }
         if ext == "tif" { ext = "tiff" }
         if !outputFormats.contains(ext), ext != "bmp" { ext = "jpg" }
-        let output = OutputFiles.unique(for: input, extension: ext, suffix: " - \(target.width)x\(target.height)")
+        let output = OutputNaming.freeURL(for: input, extension: ext, suffix: " - \(target.width)x\(target.height)")
         try ImageEngine.write(resized, to: output, quality: settings.quality, metadata: metadata(of: input), token: token)
         return ImageJobResult(input: input, output: output,
                               originalBytes: originalBytes, newBytes: ImageFiles.fileSize(output),

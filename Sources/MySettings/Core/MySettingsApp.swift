@@ -185,6 +185,9 @@ struct MySettingsApp: App {
             case "wheel":
                 let frame = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
                 wheel.show(inputs: files, mode: .tools, at: NSPoint(x: frame.midX, y: frame.midY), keyboard: true)
+            case "wheel-convert":
+                let frame = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+                wheel.show(inputs: files, mode: .convert, at: NSPoint(x: frame.midX, y: frame.midY), keyboard: true)
             default: break
             }
             // Test: --snapshot <dosya.png> → 2 sn sonra açılan pencerenin görüntüsünü kaydet ve çık.

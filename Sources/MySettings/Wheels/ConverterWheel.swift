@@ -1,7 +1,7 @@
-// Dönüştürme ve araçlar çarkı. Yapı Nashi'nin Wheel.swift dosyasından (MIT,
-// github.com/orkunisitmak/nashi-app) uyarlandı; Finder dosyaları için sadeleştirildi.
+// Dönüştürme ve araçlar çarkı: Finder'dan dosya sürüklerken kısayol tuşuyla açılan
+// halka menü. Geometri MySettingsKit/Wheel/WheelRing, etiketler WheelLabel, ses WheelSound.
 import AppKit
-import NashiCore
+import MySettingsKit
 
 enum WheelMode {
     case convert, tools
@@ -47,7 +47,7 @@ final class WheelPanel: NSPanel {
     /// Çark zaten açıksa yalnızca yaprakları günceller (ör. sürüklerken tuş değişti).
     func show(inputs: [URL], mode: WheelMode, at point: NSPoint, keyboard: Bool = false) {
         guard !inputs.isEmpty, !converter.working else { return }
-        WheelFeedback.shared.prepare()
+        WheelSound.shared.warmUp()
         self.inputs = inputs
         self.mode = mode
         keyboardMode = keyboard
@@ -182,14 +182,14 @@ final class ConverterWheelView: NSView {
         didSet {
             guard oldValue != selected else { return }
             needsDisplay = true
-            if selected != nil { WheelFeedback.shared.selectionChanged() }
+            if selected != nil { WheelSound.shared.selectionChanged() }
         }
     }
     var onSelect: ((WheelItem) -> Void)?
     var onCancel: (() -> Void)?
     var onDragInputs: (([URL]) -> Void)?
 
-    private var labelLayouts: [Int: WheelLabelLayout.Content] = [:]
+    private var labelLayouts: [Int: WheelLabel] = [:]
     private var labelBounds = NSRect.zero
     private var tracking: NSTrackingArea?
 
@@ -203,7 +203,7 @@ final class ConverterWheelView: NSView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    private var geometry: WheelGeometry { WheelGeometry(bounds: bounds, count: items.count) }
+    private var ring: WheelRing { WheelRing(bounds: bounds, count: items.count) }
 
     override func updateTrackingAreas() {
         if let tracking { removeTrackingArea(tracking) }
@@ -217,57 +217,64 @@ final class ConverterWheelView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         if labelBounds != bounds { labelLayouts.removeAll(); labelBounds = bounds }
-        let geometry = self.geometry
-        let scale = geometry.scale
+        let ring = self.ring
+        let unit = ring.unit
 
+        // Arka plan: yarı saydam daire ve ince kenar.
         let backdrop = NSBezierPath(ovalIn: bounds.insetBy(dx: bounds.width * 0.035, dy: bounds.height * 0.035))
         NSColor.windowBackgroundColor.withAlphaComponent(0.22).setFill()
         backdrop.fill()
-        NSColor.gray.withAlphaComponent(0.17).setStroke()
+        NSColor.separatorColor.withAlphaComponent(0.5).setStroke()
         backdrop.lineWidth = 0.7
         backdrop.stroke()
 
         let accent = NSColor.controlAccentColor
-        for (i, item) in items.enumerated() {
-            let path = geometry.petal(i)
-            if selected == i,
-               let gradient = NSGradient(starting: accent.blended(withFraction: 0.15, of: .white) ?? accent,
-                                         ending: accent) {
-                gradient.draw(in: path, angle: 80)
+        for (index, item) in items.enumerated() {
+            let path = NSBezierPath(cgPath: ring.segmentPath(index))
+            let isSelected = selected == index
+            if isSelected {
+                // Seçili dilim: vurgu rengi, merkezden dışa doğru hafif açılan geçiş.
+                let light = accent.blended(withFraction: 0.18, of: .white) ?? accent
+                NSGradient(starting: accent, ending: light)?.draw(in: path, relativeCenterPosition: .zero)
             } else {
                 NSColor.controlBackgroundColor.withAlphaComponent(0.88).setFill()
                 path.fill()
             }
-            NSColor.gray.withAlphaComponent(0.24).setStroke()
-            path.lineWidth = 0.7
+            NSColor.separatorColor.withAlphaComponent(0.6).setStroke()
+            path.lineWidth = 0.6
             path.stroke()
 
-            let foreground: NSColor = selected == i ? .white : .labelColor
             let symbol = item.symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: item.title) }
-            let base = NSFont.systemFont(ofSize: (symbol == nil ? 13 : 9.5) * scale, weight: .semibold)
-            let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: base.pointSize) } ?? base
-            let layout: WheelLabelLayout.Content
-            if let cached = labelLayouts[i] {
-                layout = cached
+            let label: WheelLabel
+            if let cached = labelLayouts[index] {
+                label = cached
             } else {
-                let title = symbol == nil ? item.title : item.title.uppercased(with: Locale(identifier: "tr_TR"))
-                layout = WheelLabelLayout.fitted(title, font: font, color: .labelColor,
-                                                 inside: path, centers: geometry.labelCenters(i),
-                                                 maximumWidth: 84 * scale,
-                                                 iconSize: symbol == nil ? nil : 20 * scale, scale: scale)
-                labelLayouts[i] = layout
+                let size = (symbol == nil ? 13 : 9.5) * unit
+                let base = NSFont.systemFont(ofSize: size, weight: .semibold)
+                let font = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? base
+                let text = symbol == nil ? item.title : item.title.uppercased(with: Locale(identifier: "tr_TR"))
+                label = WheelLabel.fit(text, font: font, color: .labelColor,
+                                       icon: symbol == nil ? nil : 20 * unit, unit: unit,
+                                       maxWidth: 84 * unit, centers: ring.labelCenters(index)) {
+                    ring.fits($0, in: index, padding: 2 * unit)
+                }
+                labelLayouts[index] = label
             }
-            if let symbol, let slot = layout.iconRect {
+            let foreground: NSColor = isSelected ? .white : .labelColor
+            if let symbol, let slot = label.iconFrame {
                 let image = symbol.withSymbolConfiguration(.init(paletteColors: [foreground])) ?? symbol
-                let fit = min(slot.width / max(1, image.size.width), slot.height / max(1, image.size.height))
-                let size = NSSize(width: image.size.width * fit, height: image.size.height * fit)
+                let scale = min(slot.width / max(1, image.size.width), slot.height / max(1, image.size.height))
+                let size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
                 image.draw(in: NSRect(x: slot.midX - size.width / 2, y: slot.midY - size.height / 2,
                                       width: size.width, height: size.height))
             }
-            WheelLabelLayout.draw(layout, color: foreground)
+            label.draw(color: foreground)
         }
 
-        let disc = geometry.disc
+        // Ortadaki disk: seçili yaprağın adı ya da çarkın ne yaptığı.
+        let discRadius = ring.innerRadius - 4 * unit
+        let disc = NSBezierPath(ovalIn: NSRect(x: ring.center.x - discRadius, y: ring.center.y - discRadius,
+                                               width: discRadius * 2, height: discRadius * 2))
         NSColor.controlBackgroundColor.setFill()
         disc.fill()
 
@@ -280,16 +287,19 @@ final class ConverterWheelView: NSView {
             let action = mode == .tools ? "Araçlar" : "Dönüştür"
             title = inputs.count > 1 ? "\(inputs.count) dosya\n\(action)" : action
         }
-        let center = WheelLabelLayout.fitted(title,
-                                             font: NSFont.systemFont(ofSize: (items.isEmpty ? 10 : 11) * scale, weight: .semibold),
-                                             color: .labelColor, inside: disc, centers: [geometry.center],
-                                             maximumWidth: geometry.inner * 2 - 16 * scale, scale: scale)
-        WheelLabelLayout.draw(center)
+        let center = ring.center
+        let inset = discRadius - 5 * unit
+        WheelLabel.fit(title, font: .systemFont(ofSize: (items.isEmpty ? 10 : 11) * unit, weight: .semibold),
+                       color: .labelColor, icon: nil, unit: unit, maxWidth: inset * 2,
+                       centers: [center]) { rect in
+            [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+             CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY)]
+                .allSatisfy { hypot($0.x - center.x, $0.y - center.y) <= inset }
+        }.draw()
     }
 
     private func updateSelection(_ point: NSPoint) {
-        let geometry = self.geometry
-        selected = items.indices.first { geometry.petal($0).contains(point) }
+        selected = ring.segment(at: point)
     }
 
     // Fare
@@ -348,7 +358,7 @@ final class ConverterWheelView: NSView {
     private var shown = false
     private var lastMode: WheelMode?
     private var downOrigin = NSPoint.zero
-    private var session = DragPasteboardSession()
+    private var detector = DragStartDetector()
     private let settings = AppSettings.shared
     private let onActivate: ([URL], WheelMode, NSPoint) -> Void
     private let onEnd: () -> Void
@@ -367,8 +377,8 @@ final class ConverterWheelView: NSView {
         let down = NSEvent.pressedMouseButtons & 1 != 0
             || CGEventSource.buttonState(.combinedSessionState, button: .left)
         let board = NSPasteboard(name: .drag)
-        let fresh = session.containsFreshDrag(isDown: down, changeCount: board.changeCount,
-                                              now: ProcessInfo.processInfo.systemUptime)
+        let fresh = detector.isNewDrag(buttonDown: down, changeCount: board.changeCount,
+                                       now: ProcessInfo.processInfo.systemUptime)
         guard down, settings.converterEnabled || settings.toolsEnabled else {
             if shown { onEnd() }
             shown = false

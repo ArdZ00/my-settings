@@ -75,3 +75,24 @@
 - Test çalıştırmaları (`--` ile başlayan herhangi bir bayrak) gerçek panoyu izlemez ve kısayolu almaz.
 - Test bayrakları: `--clipboard-selftest` (özel pano + geçici klasör), `--clipboard-keytest` (panele gerçek tuş olayları), `--clipboard-demo [--snapshot <png>]`, `--settings-tab <sekme> --snapshot <png>`.
 - Panel ilk açılışta arama kutusuna odak vermiyordu (pencere anahtar olmadan verilen odak yok sayılıyor); gösterimden sonra bir tur bekleyip veriliyor.
+
+
+## Nashi kodunun yeniden yazılması (2026-12-11 başladı)
+
+Kullanıcı kararı: Nashi'den alınan kod, Nashi kopyalanmadan kendi tasarımımızla yeniden
+yazılacak; eski kod tamamen silinince README'deki Nashi satırı ve lisansı kaldırılacak.
+
+| Aşama | Kapsam | Durum |
+|---|---|---|
+| 1 | Altyapı (`Sources/ConversionKit`: hata, iptal, araç çalıştırma, araç bulma, bileşen indirme, adlandırma) ve çark (`WheelRing`, `WheelLabel`, `WheelSound`, `DragStartDetector`) | Tamamlandı |
+| 2 | Görsel dönüşümleri ve görsel meta verileri | Bekliyor |
+| 3 | PDF dönüşümleri (mümkün olduğunca PDFium) | Bekliyor |
+| 4 | Ses ve video (ffmpeg), altyazı | Bekliyor |
+| 5 | Belge ve arşiv (LibreOffice, HTML→PDF, EPUB, Pages, ZIP …) | Bekliyor |
+| 6 | Çarkların yeni motora geçişi, eski/yeni karşılaştırma testleri, `Vendor/NashiCore` silinmesi | Bekliyor |
+
+Aşama 1 notları:
+- Bileşen klasör adları (`media-v1`, `office-26.8.1`) korundu; daha önce indirilenler yeniden indirilmez.
+- İndirme artık akış olarak yapılıyor (boyut sınırı anında uygulanır); ZIP açma `ditto` ile.
+- Çark sesi dosyası kaldırıldı; tık sesi uygulama içinde üretiliyor.
+- `swift test` ağ testleri yalnızca `MYSETTINGS_NETWORK_TESTS=1` ile çalışır.

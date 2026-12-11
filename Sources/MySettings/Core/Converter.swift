@@ -1,4 +1,5 @@
 import AppKit
+import ConversionKit
 import NashiCore
 
 /// Dönüşüm işini NashiCore'un ConversionEngine'ine verir; ilerlemeyi ve
@@ -17,8 +18,8 @@ import NashiCore
 
     /// Medya (ffmpeg) ve Office (LibreOffice) araçları uygulama içinden indirilir:
     /// ~/Library/Application Support/My Settings/Tools (Ayarlar ▸ Dönüştürme ▸ Bileşenler).
-    var mediaToolsReady: Bool { ExternalToolSetup.mediaReady }
-    var officeToolsReady: Bool { ExternalToolSetup.officeReady }
+    var mediaToolsReady: Bool { DownloadableComponent.media.isAvailable }
+    var officeToolsReady: Bool { DownloadableComponent.office.isAvailable }
 
     func formats(for inputs: [URL]) -> [String] { FeatureCatalog.formats(for: inputs) }
 

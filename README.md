@@ -54,6 +54,7 @@ ffmpeg (ses/video) ve LibreOffice (Office belgeleri) depoda yoktur. Gerektiğind
 
 | Klasör | İçerik |
 |---|---|
+| `Sources/ConversionKit` | Kendi dönüştürme altyapımız: harici araç çalıştırma, bileşen indirme, güvenli dosya adlandırma |
 | `Sources/MySettingsKit` | Arayüzsüz, test edilen iş mantığı (PDF motoru, OCR, metin, pano) |
 | `Sources/MySettings` | Uygulama ve arayüz (SwiftUI + AppKit) |
 | `Tests/MySettingsKitTests` | XCTest testleri |
@@ -67,7 +68,7 @@ Ayrıntılı geliştirme notları: [PLAN.md](PLAN.md).
 
 | Bileşen | Lisans | Dosya |
 |---|---|---|
-| [Nashi](https://github.com/orkunisitmak/nashi-app) (NashiCore, çark kodu, çark sesi, JS yardımcıları) | MIT | `Vendor/NashiCore/LICENSE`, `Resources/Nashi/` |
+| [Nashi](https://github.com/orkunisitmak/nashi-app) (NashiCore dönüştürme motoru, JS yardımcıları; motor kendi `ConversionKit` altyapımızla aşama aşama değiştiriliyor) | MIT | `Vendor/NashiCore/LICENSE`, `Resources/Nashi/` |
 | [PDFium](https://pdfium.googlesource.com/pdfium/) ([pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) | BSD-3-Clause / Apache-2.0 ve alt bileşen lisansları | `Vendor/PDFium/LICENSE`, `Vendor/PDFium/licenses/` |
 | [ExifTool](https://exiftool.org) | Perl ile aynı koşullar (GPL veya Artistic) | `Resources/Tools/ExifTool/LICENSE` |
 | ffmpeg, LibreOffice | Depoda yok; kullanıcı isteğiyle resmî kaynaktan indirilir | |

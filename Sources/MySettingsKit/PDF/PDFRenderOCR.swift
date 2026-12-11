@@ -4,6 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 import Vision
 import CPDFium
+import ConversionKit
 import NashiCore
 
 // MARK: - Görselleştirme
@@ -60,8 +61,8 @@ extension PDFiumDocument {
         for (n, index) in pages.enumerated() {
             if token.isCancelled { throw PDFEditError.cancelled }
             let image = try render(page: index, scale: dpi / 72)
-            let url = OutputFiles.unique(for: folder.appendingPathComponent(baseName).appendingPathExtension("pdf"),
-                                         extension: format, suffix: " - Sayfa \(index + 1)", directory: folder)
+            let url = OutputNaming.freeURL(for: folder.appendingPathComponent(baseName).appendingPathExtension("pdf"),
+                                           extension: format, suffix: " - Sayfa \(index + 1)", in: folder)
             guard let dest = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil) else { throw PDFEditError.cannotSave }
             CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.9,
                                                      kCGImagePropertyDPIWidth: dpi, kCGImagePropertyDPIHeight: dpi] as CFDictionary)

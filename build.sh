@@ -22,7 +22,6 @@ for bundle in "$BIN_DIR"/*.bundle; do ditto "$bundle" "$OUT/Contents/Resources/$
 cp Resources/Nashi/*.js "$OUT/Contents/Resources/"
 mkdir -p "$OUT/Contents/Resources/licenses"
 cp Resources/Nashi/Nashi-LICENSE.txt Resources/Nashi/THIRD-PARTY-NOTICES.txt "$OUT/Contents/Resources/licenses/"
-ditto Resources/Sounds "$OUT/Contents/Resources/Sounds"
 # PDFium (BSD-3/Apache-2.0): PDF Merkezi'nin içerik motoru
 mkdir -p "$OUT/Contents/Frameworks" "$OUT/Contents/Resources/licenses/PDFium"
 cp Vendor/PDFium/lib/libpdfium.dylib "$OUT/Contents/Frameworks/"

@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
+import ConversionKit
 import NashiCore
 
 public struct InfoRow: Identifiable, Hashable, Sendable {
@@ -169,10 +170,10 @@ public enum FileInspector {
 
     /// ExifTool ile tüm meta veriler (salt okunur; dosya değiştirilmez).
     public static func metadata(_ url: URL, exiftool: URL) throws -> [InfoRow] {
-        let result = try ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/perl"),
-                                           [exiftool.path, "-config", "", "-j", "-G1", "-s", "-a", url.path])
-        guard let rows = try JSONSerialization.jsonObject(with: result.output) as? [[String: Any]], let first = rows.first else {
-            throw NashiError.failed("Meta veriler okunamadı.")
+        let result = try ToolProcess.run(URL(fileURLWithPath: "/usr/bin/perl"),
+                                         [exiftool.path, "-config", "", "-j", "-G1", "-s", "-a", url.path])
+        guard let rows = try JSONSerialization.jsonObject(with: result.standardOutput) as? [[String: Any]], let first = rows.first else {
+            throw ConversionError.failed("Meta veriler okunamadı.")
         }
         return first.keys.sorted().compactMap { key in
             guard key != "SourceFile" else { return nil }
