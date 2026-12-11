@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
-import NashiCore
+import ConversionKit
 import MySettingsKit
 
 /// "Metin Araçları" penceresinin durumu. Pencere kapanıp açılsa da içerik korunur.
@@ -43,7 +43,7 @@ import MySettingsKit
     @Published var ocrFailures: [String] = []
     @Published private(set) var ocrProgress: Double?
     @Published private(set) var ocrStatus = ""
-    private var ocrToken: CancellationToken?
+    private var ocrToken: CancellationFlag?
 
     var ocrRunning: Bool { ocrProgress != nil }
 
@@ -53,8 +53,8 @@ import MySettingsKit
             ocrNote = "Görsel veya PDF seçin."
             return
         }
-        ocrToken?.cancel()
-        let token = CancellationToken()
+        ocrToken?.raise()
+        let token = CancellationFlag()
         ocrToken = token
         ocrFiles = files
         ocrNote = nil
@@ -92,7 +92,7 @@ import MySettingsKit
         }
     }
 
-    func cancelOCR() { ocrToken?.cancel(); ocrToken = nil; ocrProgress = nil; ocrNote = "İptal edildi." }
+    func cancelOCR() { ocrToken?.raise(); ocrToken = nil; ocrProgress = nil; ocrNote = "İptal edildi." }
 
     /// Ekranın bir bölgesini seçtirir, metni tanır, panoya kopyalar.
     func extractFromScreen() {
@@ -176,7 +176,7 @@ import MySettingsKit
     @Published var markdownNote: String?
     private var savedMarkdown = ""
     private var fileDate: Date?
-    private var exportToken: CancellationToken?
+    private var exportToken: CancellationFlag?
 
     var markdownTitle: String { markdownFile?.deletingPathExtension().lastPathComponent ?? "Adsız" }
 
@@ -253,7 +253,7 @@ import MySettingsKit
 
     func exportPDF() {
         guard !exporting, let url = SaveFile.ask(name: markdownTitle + ".pdf", type: .pdf, directory: markdownFile?.deletingLastPathComponent()) else { return }
-        let token = CancellationToken()
+        let token = CancellationFlag()
         exportToken = token
         exporting = true
         markdownNote = nil
@@ -267,12 +267,12 @@ import MySettingsKit
             switch result {
             case .success: markdownNote = "PDF kaydedildi: \(url.lastPathComponent)"; revealIfWanted(url)
             case .failure(let error):
-                markdownNote = token.isCancelled ? "İptal edildi." : "PDF oluşturulamadı: \(error.localizedDescription)"
+                markdownNote = token.isRaised ? "İptal edildi." : "PDF oluşturulamadı: \(error.localizedDescription)"
             }
         }
     }
 
-    func cancelExport() { exportToken?.cancel() }
+    func cancelExport() { exportToken?.raise() }
 
     /// Kaydedilmemiş Markdown varsa sorar. `true` = devam edilebilir.
     func confirmDiscardMarkdown() -> Bool {

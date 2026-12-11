@@ -54,13 +54,14 @@ ffmpeg (ses/video) ve LibreOffice (Office belgeleri) depoda yoktur. Gerektiğind
 
 | Klasör | İçerik |
 |---|---|
-| `Sources/ConversionKit` | Kendi dönüştürme altyapımız: harici araç çalıştırma, bileşen indirme, güvenli dosya adlandırma |
-| `Sources/MySettingsKit` | Arayüzsüz, test edilen iş mantığı (PDF motoru, OCR, metin, pano) |
+| `Sources/ConversionKit` | Dönüştürme altyapısı: harici araç çalıştırma, bileşen indirme, güvenli dosya adlandırma; görsel, ses/video, arşiv, altyazı, HTML → PDF, LibreOffice çalıştırıcı |
+| `Sources/MySettingsKit` | Arayüzsüz, test edilen iş mantığı (dönüştürme kataloğu ve belgeler, PDF motoru, OCR, metin, pano) |
 | `Sources/MySettings` | Uygulama ve arayüz (SwiftUI + AppKit) |
 | `Tests/MySettingsKitTests` | XCTest testleri |
-| `Vendor/NashiCore` | Dönüştürme motoru (Nashi, MIT; küçük değişikliklerle) |
 | `Vendor/PDFium` | PDFium kütüphanesi (chromium/8193, derlenmiş) |
 | `Resources/Tools/ExifTool` | ExifTool 13.59 (meta veri okuma) |
+| `Resources/Pages` | Pages belgelerini okuyan/yazan JavaScript köprüsü |
+| `Resources/ThirdParty/cupertino-files` | cupertino-files kütüphanesi (Pages dosya biçimi) |
 
 Ayrıntılı geliştirme notları: [PLAN.md](PLAN.md).
 
@@ -68,9 +69,9 @@ Ayrıntılı geliştirme notları: [PLAN.md](PLAN.md).
 
 | Bileşen | Lisans | Dosya |
 |---|---|---|
-| [Nashi](https://github.com/orkunisitmak/nashi-app) (NashiCore dönüştürme motoru, JS yardımcıları; motor kendi `ConversionKit` altyapımızla aşama aşama değiştiriliyor) | MIT | `Vendor/NashiCore/LICENSE`, `Resources/Nashi/` |
 | [PDFium](https://pdfium.googlesource.com/pdfium/) ([pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)) | BSD-3-Clause / Apache-2.0 ve alt bileşen lisansları | `Vendor/PDFium/LICENSE`, `Vendor/PDFium/licenses/` |
 | [ExifTool](https://exiftool.org) | Perl ile aynı koşullar (GPL veya Artistic) | `Resources/Tools/ExifTool/LICENSE` |
+| [cupertino-files](https://github.com/den-frie-vilje/cupertino-files) 0.4.0 (Pages dosya biçimi; içindeki boş tablo örneği [PicoDocs](https://github.com/PicoMLX/PicoDocs)'tan) | MIT | `Resources/ThirdParty/cupertino-files/LICENSE.txt` |
 | ffmpeg, LibreOffice | Depoda yok; kullanıcı isteğiyle resmî kaynaktan indirilir | |
 
 ## Lisans

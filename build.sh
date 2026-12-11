@@ -17,17 +17,16 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN_DIR/$EXEC" "$OUT/Contents/MacOS/$EXEC"
 cp Resources/Info.plist "$OUT/Contents/Info.plist"
-# NashiCore'un kaynak paketi (dil dosyaları) ve motorun Bundle.main'de aradığı yardımcılar
-for bundle in "$BIN_DIR"/*.bundle; do ditto "$bundle" "$OUT/Contents/Resources/$(basename "$bundle")"; done
-cp Resources/Nashi/*.js "$OUT/Contents/Resources/"
+# Pages okuma/yazma: kendi köprümüz + cupertino-files (MIT)
+cp Resources/Pages/PagesBridge.js Resources/ThirdParty/cupertino-files/cupertino-files.js "$OUT/Contents/Resources/"
 mkdir -p "$OUT/Contents/Resources/licenses"
-cp Resources/Nashi/Nashi-LICENSE.txt Resources/Nashi/THIRD-PARTY-NOTICES.txt "$OUT/Contents/Resources/licenses/"
+cp Resources/ThirdParty/cupertino-files/LICENSE.txt "$OUT/Contents/Resources/licenses/cupertino-files-LICENSE.txt"
 # PDFium (BSD-3/Apache-2.0): PDF Merkezi'nin içerik motoru
 mkdir -p "$OUT/Contents/Frameworks" "$OUT/Contents/Resources/licenses/PDFium"
 cp Vendor/PDFium/lib/libpdfium.dylib "$OUT/Contents/Frameworks/"
 cp Vendor/PDFium/LICENSE "$OUT/Contents/Resources/licenses/PDFium/LICENSE"
 cp Vendor/PDFium/licenses/* "$OUT/Contents/Resources/licenses/PDFium/"
-# Görsel dönüşümlerinde meta verileri korumak için (Nashi.app'ten alındı, kendi lisansıyla)
+# Görsel dönüşümlerinde meta verileri korumak için: ExifTool (Phil Harvey; Perl lisansı, klasöründeki LICENSE)
 ditto Resources/Tools/ExifTool "$OUT/Contents/Resources/Tools/ExifTool"
 # Derleme klasörüne işaret eden yerel rpath'i kaldır (yalnızca test/geliştirme için gerekli).
 # (Klasör adındaki Türkçe harflerin Unicode biçimi farklı olabileceği için yol ikili dosyadan okunur.)

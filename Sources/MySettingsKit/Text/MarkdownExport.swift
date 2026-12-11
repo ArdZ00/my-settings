@@ -1,6 +1,6 @@
 import Foundation
 import UniformTypeIdentifiers
-import NashiCore
+import ConversionKit
 
 /// Markdown'ı HTML/PDF olarak dışa aktarır. Kaynak .md dosyasına dokunulmaz.
 public enum MarkdownExport {
@@ -37,7 +37,7 @@ public enum MarkdownExport {
     }
 
     /// PDF (A4, açık tema). Uzak görseller yüklenmez; yerel görseller geçici klasöre kopyalanıp kullanılır.
-    public static func pdf(_ markdown: String, title: String, baseFolder: URL?, to output: URL, token: CancellationToken) throws {
+    public static func pdf(_ markdown: String, title: String, baseFolder: URL?, to output: URL, token: CancellationFlag) throws {
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("MySettings-md-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: temp) }
@@ -54,7 +54,7 @@ public enum MarkdownExport {
         try Data(html.utf8).write(to: page)
         // Önce geçici dosyaya yaz; başarılıysa hedefe taşı (yarım PDF kalmasın).
         let draft = temp.appendingPathComponent("out.pdf")
-        try HTMLPDFExport.render(page, to: draft, token: token)
+        try HTMLToPDF.render(page, to: draft, cancel: token)
         if FileManager.default.fileExists(atPath: output.path) { _ = try FileManager.default.replaceItemAt(output, withItemAt: draft) }
         else { try FileManager.default.moveItem(at: draft, to: output) }
     }

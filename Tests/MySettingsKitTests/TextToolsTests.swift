@@ -1,6 +1,7 @@
+import Vision
+import ConversionKit
 import XCTest
 import CoreGraphics
-import NashiCore
 @testable import MySettingsKit
 
 final class TextCleanerTests: XCTestCase {
@@ -114,7 +115,7 @@ final class MarkdownHTMLTests: XCTestCase {
         try ImageFileWriter.write(try QRGenerator.image(for: "pdf", moduleSize: 4), to: folder.appendingPathComponent("q.png"))
         let out = folder.appendingPathComponent("çıktı.pdf")
         let md = "# Markdown Başlığı\n\nTürkçe metin: ığüşöç İĞÜŞÖÇ.\n\n![qr](q.png)\n\n" + (1...120).map { "- madde \($0)" }.joined(separator: "\n")
-        try MarkdownExport.pdf(md, title: "Deneme", baseFolder: folder, to: out, token: CancellationToken())
+        try MarkdownExport.pdf(md, title: "Deneme", baseFolder: folder, to: out, token: CancellationFlag())
         let doc = try PDFiumDocument(data: try Data(contentsOf: out))
         XCTAssertGreaterThan(doc.pageCount, 1, "120 madde birden fazla sayfaya taşmalı")
         let text = doc.text(page: 0)
@@ -124,8 +125,7 @@ final class MarkdownHTMLTests: XCTestCase {
         let page = try doc.render(page: 0, scale: 3)
         let png = folder.appendingPathComponent("page.png")
         try ImageFileWriter.write(page, to: png)
-        let report = try QRCodeEngine.scan([png])
-        XCTAssertEqual(report.results.map(\.text), ["pdf"])
+        XCTAssertEqual(try QRReader.texts(in: png), ["pdf"])
     }
 }
 
@@ -143,7 +143,7 @@ final class QRAndTextImageTests: XCTestCase {
             XCTAssertEqual(image.width, image.height)
             XCTAssertEqual(image.width % 6, 0)
             try ImageFileWriter.write(image, to: url)
-            XCTAssertEqual(try QRCodeEngine.scan([url]).results.map(\.text), [text])
+            XCTAssertEqual(try QRReader.texts(in: url), [text])
         }
         XCTAssertEqual(QRPayload.wifi(ssid: "Ev;Ağı", password: "p:a\\ss"), "WIFI:T:WPA;S:Ev\\;Ağı;P:p\\:a\\\\ss;;")
         XCTAssertEqual(QRPayload.wifi(ssid: "Açık", password: ""), "WIFI:T:nopass;S:Açık;;")
@@ -209,7 +209,7 @@ final class TextExtractorTests: XCTestCase {
         let textPDF = folder.appendingPathComponent("metin.pdf")
         try SamplePDF.make(lines: [("Hello PDF layer", 18, 72, 700)]).write(to: textPDF)
 
-        let result = try TextExtractor.extract([img, textPDF], token: CancellationToken()) { _, _ in }
+        let result = try TextExtractor.extract([img, textPDF], token: CancellationFlag()) { _, _ in }
         XCTAssertTrue(result.failures.isEmpty, "\(result.failures)")
         XCTAssertEqual(result.sections.count, 2)
         // Vision bazen "ı"yı "i" okur; paragraf yapısı ve geri kalan Türkçe harfler kesin olmalı.
@@ -226,12 +226,12 @@ final class TextExtractorTests: XCTestCase {
         // Bozuk dosya tüm işi durdurmaz; hata listelenir.
         let bad = folder.appendingPathComponent("bozuk.png")
         try Data("değil".utf8).write(to: bad)
-        let partial = try TextExtractor.extract([bad, img], token: CancellationToken()) { _, _ in }
+        let partial = try TextExtractor.extract([bad, img], token: CancellationFlag()) { _, _ in }
         XCTAssertEqual(partial.failures.count, 1)
         XCTAssertEqual(partial.sections.count, 1)
 
         // İptal
-        let token = CancellationToken(); token.cancel()
+        let token = CancellationFlag(); token.raise()
         XCTAssertThrowsError(try TextExtractor.extract([img], token: token) { _, _ in })
     }
 
@@ -255,5 +255,15 @@ final class TextExtractorTests: XCTestCase {
         let fixed = try TextExtractor.orientedImage(url)
         XCTAssertEqual(fixed.width, w)
         XCTAssertEqual(try TextRecognizer.recognize(fixed).map(\.text), ["Yan duran yazi"])
+    }
+}
+
+/// Testlerde QR kodlarını okumak için (Apple Vision).
+enum QRReader {
+    static func texts(in url: URL) throws -> [String] {
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        try VNImageRequestHandler(url: url).perform([request])
+        return (request.results ?? []).compactMap(\.payloadStringValue)
     }
 }

@@ -1,7 +1,7 @@
+import ConversionKit
 import XCTest
 import PDFKit
 import AppKit
-import NashiCore
 @testable import MySettingsKit
 
 /// Elle yazılmış, sıkıştırılmamış basit PDF (Helvetica, WinAnsi). Ham baytlarda
@@ -249,7 +249,7 @@ final class PDFEngineTests2: XCTestCase {
         let data = Self.scannedPDF(["Merhaba Dünya", "Şişli Ağaç Çiçek Göl"])
         let doc = try PDFiumDocument(data: data)
         XCTAssertEqual(doc.pagesWithoutText(), [0])
-        let report = try doc.addOCRLayer(pages: [0], dpi: 200, token: CancellationToken()) { _ in }
+        let report = try doc.addOCRLayer(pages: [0], dpi: 200, token: CancellationFlag()) { _ in }
         XCTAssertGreaterThanOrEqual(report.words, 5)
         XCTAssertTrue(report.text[0]?.contains("Merhaba") ?? false, report.text[0] ?? "")
         XCTAssertEqual(doc.pagesWithoutText(), [])
@@ -285,7 +285,7 @@ final class PDFEngineTests2: XCTestCase {
         doc0.insert(PDFPage(image: NSImage(cgImage: ctx.makeImage()!, size: NSSize(width: 612, height: 792)))!, at: 0)
         let data = try XCTUnwrap(doc0.dataRepresentation())
         let doc = try PDFiumDocument(data: data)
-        let report = try doc.recompressImages(PDFCompressionSettings(quality: 0.5, maxDPI: 100), token: CancellationToken()) { _ in }
+        let report = try doc.recompressImages(PDFCompressionSettings(quality: 0.5, maxDPI: 100), token: CancellationFlag()) { _ in }
         XCTAssertEqual(report.recompressed, 1)
         let saved = try doc.save()
         XCTAssertLessThan(saved.count, data.count / 2, "\(data.count) → \(saved.count)")
@@ -331,7 +331,7 @@ final class PDFEngineTests2: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let urls = try doc.exportPages([0], format: "png", dpi: 144, baseName: "rapor", to: dir, token: CancellationToken()) { _ in }
+        let urls = try doc.exportPages([0], format: "png", dpi: 144, baseName: "rapor", to: dir, token: CancellationFlag()) { _ in }
         XCTAssertEqual(urls.map(\.lastPathComponent), ["rapor - Sayfa 1.png"])
         XCTAssertEqual(ImageFiles.pixelSize(urls[0])?.width, 1224)
     }

@@ -7,12 +7,12 @@
 | Uygulama girişi, menü çubuğu, AppDelegate | `MySettingsApp.swift` | SwiftUI `MenuBarExtra` + `Settings`; `LSUIElement` (Dock yok) |
 | Ayarlar (UserDefaults) | `AppSettings.swift` | Tek `ObservableObject`, her ayar bir `@Published` |
 | Kaydırma | `ScrollEngine.swift` | `CGEventTap`, Erişilebilirlik izni gerekir |
-| Çarklar | `ConverterWheel.swift` + Nashi'den `WheelGeometry`, `WheelLabelLayout`, `WheelFeedback`, `DragPasteboardSession` | 40 Hz yoklama, izin gerektirmez |
+| Çarklar | `ConverterWheel.swift`, `WheelLabel`, `WheelSound`; Kit'te `WheelRing`, `DragStartDetector` | 40 Hz yoklama, izin gerektirmez |
 | İş yürütücü | `Converter.swift` | Tek iş, iptal, ilerleme, hata uyarısı |
-| Dönüştürme motoru | `Vendor/NashiCore` (MIT; sonradan küçük değişiklikler, bkz. `Package.swift`) | ffmpeg/LibreOffice uygulama içinden indirilir: `~/Library/Application Support/My Settings/Tools` |
-| Ek kaynaklar | `Resources/` | ExifTool (meta veri), PDF/Pages JS yardımcıları, çark sesi |
+| Dönüştürme motoru | `Sources/ConversionKit` + Kit'te `Conversion/` (`ConversionCatalog`, `DocumentConversion`, `PagesFile`, `EPUBFile`, `PDFPageTools`, `FileTool`) | ffmpeg/LibreOffice uygulama içinden indirilir: `~/Library/Application Support/My Settings/Tools` |
+| Ek kaynaklar | `Resources/` | ExifTool (meta veri), Pages köprüsü (`Resources/Pages`), cupertino-files (`Resources/ThirdParty`) |
 
-**Bağımlılıklar:** Yalnızca Apple çerçeveleri + NashiCore. Harici paket yok.
+**Bağımlılıklar:** Yalnızca Apple çerçeveleri + PDFium. Harici Swift paketi yok.
 **İmza:** Ad-hoc → her derlemede Erişilebilirlik izni sıfırlanır.
 
 ## 2. Mimari kararlar
@@ -59,7 +59,7 @@
 ## Phase 3 notları (Metin Araçları)
 
 - `MySettingsKit/Text`: `TextCleaner`/`TextOperation` (Türkçe büyük/küçük harf, Türkçe sıralama, kırık satır birleştirme), `MarkdownHTML` (bağımlılıksız Markdown → HTML; ham HTML kaçışlanır, `javascript:` bağlantıları etkisiz), `MarkdownExport` (bağımsız HTML, A4 PDF), `QRGenerator`/`QRPayload` (CoreImage, Wi-Fi), `TextImageRenderer` (CoreText), `TextExtractor` (görsel + PDF; metin katmanı varsa doğrudan okur, yoksa OCR; EXIF yönü uygulanır).
-- NashiCore eklemesi: `HTMLPDFExport` — iç `HTMLPDFRenderer`'ı (WKWebView, uzak kaynak engelli) dışa açar.
+- HTML → PDF: `ConversionKit/Documents/HTMLToPDF` (WKWebView, JavaScript kapalı, uzak kaynak engelli).
 - Arayüz: `Modules/TextTools` — tek pencere, beş sekme (⌘1…⌘5). Menü: "Metin araçları"; çark: görsel/PDF → "Metni çıkar", .md → "Önizle"; Ayarlar ▸ Metin.
 - Markdown önizleme: uzak adresler WebKit içerik kuralıyla engellenir (kural regex'i `|` desteklemez, şema başına ayrı kural). Yerel görseller yalnızca .md'nin klasöründen ve alt klasörlerinden okunur.
 - "Ekrandan metin kopyala" `screencapture -i` kullanır; Ekran Kaydı izni ister.
@@ -77,7 +77,7 @@
 - Panel ilk açılışta arama kutusuna odak vermiyordu (pencere anahtar olmadan verilen odak yok sayılıyor); gösterimden sonra bir tur bekleyip veriliyor.
 
 
-## Nashi kodunun yeniden yazılması (2026-12-11 başladı)
+## Nashi kodunun yeniden yazılması (2026-12-11, tamamlandı)
 
 Kullanıcı kararı: Nashi'den alınan kod, Nashi kopyalanmadan kendi tasarımımızla yeniden
 yazılacak; eski kod tamamen silinince README'deki Nashi satırı ve lisansı kaldırılacak.
@@ -86,10 +86,10 @@ yazılacak; eski kod tamamen silinince README'deki Nashi satırı ve lisansı ka
 |---|---|---|
 | 1 | Altyapı (`Sources/ConversionKit`: hata, iptal, araç çalıştırma, araç bulma, bileşen indirme, adlandırma) ve çark (`WheelRing`, `WheelLabel`, `WheelSound`, `DragStartDetector`) | Tamamlandı |
 | 2 | Görsel dönüşümleri ve görsel meta verileri | Tamamlandı |
-| 3 | PDF dönüşümleri (mümkün olduğunca PDFium) | Bekliyor |
-| 4 | Ses ve video (ffmpeg), altyazı | Bekliyor |
-| 5 | Belge ve arşiv (LibreOffice, HTML→PDF, EPUB, Pages, ZIP …) | Bekliyor |
-| 6 | Çarkların yeni motora geçişi, eski/yeni karşılaştırma testleri, `Vendor/NashiCore` silinmesi | Bekliyor |
+| 3 | PDF dönüşümleri (mümkün olduğunca PDFium) | Tamamlandı |
+| 4 | Ses ve video (ffmpeg), altyazı | Tamamlandı |
+| 5 | Belge ve arşiv (LibreOffice, HTML→PDF, EPUB, Pages, ZIP …) | Tamamlandı |
+| 6 | Çarkların yeni motora geçişi, eski/yeni karşılaştırma testleri, `Vendor/NashiCore` silinmesi | Tamamlandı |
 
 Aşama 1 notları:
 - Bileşen klasör adları (`media-v1`, `office-26.8.1`) korundu; daha önce indirilenler yeniden indirilmez.
@@ -103,4 +103,22 @@ Aşama 2 notları:
 - Çarktaki görsel dönüşümleri, Sıkıştır ve Boyutlandır pencereleri yeni motoru kullanıyor.
 - WebP yazmak için macOS kodlayıcısı yok; ffmpeg gerekir (eskisi gibi).
 - `LegacyComparisonTests`: eski ve yeni motor aynı girdilerden aynı ad, boyut ve meta veriyi,
-  çok küçük renk farkıyla üretiyor. Aşama 6'da NashiCore ile birlikte silinecek.
+  çok küçük renk farkıyla üretiyordu; Aşama 6'da NashiCore ile birlikte silindi.
+
+Aşama 3–6 notları:
+- PDF: `PDFPageTools` birleştirme (" - Merged"), bölme ("<ad> - Pages/Pages 001-001.pdf"), sayfaları
+  PNG/JPG'ye çizme ("<ad> - Pages/Page 001.png") — PDFium `FPDF_ImportPagesByIndex` ile.
+- Ses/video: `MediaConverter` (ffmpeg; H.264/AAC, VP9/Opus, iki geçişli GIF paleti), `mute`.
+- Arşiv: `ArchiveTools` (`/usr/bin/bsdtar`; rar okunur, "Ad.tar.gz" adları korunur, "<ad> Extracted").
+- Altyazı: `SubtitleText` (SRT ↔ VTT, TXT). Tablolar: CSV ↔ TSV ve CSV/TSV → PDF kendi kodumuzla.
+- Belgeler: ara biçim `NSAttributedString`; `RichText` (XHTML, Markdown, düz metin), `EPUBFile`,
+  `PagesFile` (cupertino-files + kendi `PagesBridge.js` köprümüz), `HTMLToPDF`.
+  LibreOffice kuruluysa docx/odt/rtf/txt/html → docx/pdf/png/jpg onunla yapılır (daha iyi düzen);
+  Excel/ODS, PowerPoint, PDF → PPTX/XLSX LibreOffice ister (yoksa anlaşılır uyarı).
+- `OfficeRunner`: her çağrıda boş, geçici LibreOffice profili; makrolar ve bağlantı güncelleme kapalı.
+- AppKit'in DOCX yazıcısı bağlantıları kaydetmez (kendi yolumuzda DOCX çıktısında bağlantı kaybolur).
+- LibreOffice testleri: `MYSETTINGS_SOFFICE=<LibreOffice.app>/Contents/MacOS/soffice swift test`
+  (yoksa `OfficeConversionTests` atlanır). Pages çıktısı gerçek Pages uygulamasında açılıp doğrulandı.
+- Katalogdaki ikinci LibreOffice adresi (download.documentfoundation.org/…/stable/26.8.1) artık 404;
+  ilk adres (arşiv) çalışıyor, kurulum o yüzden sorunsuz.
+

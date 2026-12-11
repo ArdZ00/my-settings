@@ -19,7 +19,7 @@ public enum PDFium {
     }
 
     // FPDF_SaveAsCopy çıktısı (kilit altında tek yazıcı olduğu için paylaşılan tampon güvenli).
-    fileprivate static var writeBuffer = Data()
+    static var writeBuffer = Data()
 }
 
 public enum PDFEditError: LocalizedError, Equatable {

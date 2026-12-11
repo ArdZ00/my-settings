@@ -2,7 +2,7 @@ import Foundation
 import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
-import NashiCore
+import ConversionKit
 
 /// Görsel ve PDF dosyalarından metin çıkarır (Apple Vision, tamamen yerel).
 public struct ExtractedText: Sendable {
@@ -77,11 +77,11 @@ public enum TextExtractor {
     /// Dosyalardan metin çıkarır. PDF'te metin katmanı olan sayfalar doğrudan okunur, diğerleri OCR'lanır
     /// (`forceOCR` ile hepsi OCR'lanır). Kaynak dosyalar değiştirilmez.
     public static func extract(_ urls: [URL], languages: [String] = TextRecognizer.preferredLanguages, forceOCR: Bool = false,
-                               password: String? = nil, token: CancellationToken, progress: (Double, String) -> Void) throws -> ExtractedText {
+                               password: String? = nil, token: CancellationFlag, progress: (Double, String) -> Void) throws -> ExtractedText {
         var result = ExtractedText()
         // İlerleme: dosya başına eşit pay, PDF'te sayfa başına bölünür.
         for (n, url) in urls.enumerated() {
-            if token.isCancelled { throw PDFEditError.cancelled }
+            if token.isRaised { throw PDFEditError.cancelled }
             let share = 1.0 / Double(urls.count), base = Double(n) * share
             let name = url.lastPathComponent
             progress(base, name)
@@ -91,7 +91,7 @@ public enum TextExtractor {
                     let doc = try PDFiumDocument(data: data, password: password)
                     let count = doc.pageCount
                     for page in 0..<count {
-                        if token.isCancelled { throw PDFEditError.cancelled }
+                        if token.isRaised { throw PDFEditError.cancelled }
                         progress(base + share * Double(page) / Double(count), "\(name) – sayfa \(page + 1)/\(count)")
                         let layer = forceOCR ? "" : doc.text(page: page).replacingOccurrences(of: "\r\n", with: "\n")
                         if !layer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

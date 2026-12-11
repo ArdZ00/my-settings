@@ -2,7 +2,6 @@ import AppKit
 import UniformTypeIdentifiers
 import SwiftUI
 import ConversionKit
-import NashiCore
 import MySettingsKit
 
 /// Menü çubuğu uygulamasında araç pencerelerini açar. Aynı kimlikli pencere

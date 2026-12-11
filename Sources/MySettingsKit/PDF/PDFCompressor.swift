@@ -3,7 +3,7 @@ import CoreGraphics
 import ImageIO
 import UniformTypeIdentifiers
 import CPDFium
-import NashiCore
+import ConversionKit
 
 public struct PDFCompressionSettings: Hashable, Sendable {
     /// JPEG kalitesi (0.1…1).
@@ -35,15 +35,15 @@ private final class MemoryReader {
 extension PDFiumDocument {
     /// Belgedeki görselleri yeniden JPEG olarak kodlar ve gerekirse küçültür. Yalnızca daha küçük
     /// sonuç veren görseller değiştirilir; saydam görsellere dokunulmaz. Metin ve vektörler değişmez.
-    public func recompressImages(_ settings: PDFCompressionSettings, token: CancellationToken,
+    public func recompressImages(_ settings: PDFCompressionSettings, token: CancellationFlag,
                                  progress: (Double) -> Void) throws -> PDFCompressionReport {
         var report = PDFCompressionReport()
         let count = pageCount
         for index in 0..<count {
-            if token.isCancelled { throw PDFEditError.cancelled }
+            if token.isRaised { throw PDFEditError.cancelled }
             try withPage(index, generate: true) { page in
                 for (object, bounds) in Self.images(on: page) {
-                    if token.isCancelled { throw PDFEditError.cancelled }
+                    if token.isRaised { throw PDFEditError.cancelled }
                     if recompress(object, bounds: bounds, page: page, settings: settings, report: &report) {
                         report.recompressed += 1
                     } else {

@@ -1,7 +1,7 @@
 import AppKit
 import PDFKit
 import SwiftUI
-import NashiCore
+import ConversionKit
 import MySettingsKit
 
 /// PDF Merkezi penceresinin durumu. Belge işlemleri `PDFWorkingCopy` üzerinden yapılır
@@ -71,7 +71,7 @@ import MySettingsKit
     struct Busy {
         let title: String
         var progress: Double?
-        let token: CancellationToken
+        let token: CancellationFlag
     }
 
     let copy: PDFWorkingCopy
@@ -553,9 +553,9 @@ import MySettingsKit
 
     /// Ağır işi arka planda çalıştırır; ilerleme ve iptal gösterilir.
     func runInBackground(_ title: String, label: String,
-                         work: @escaping @Sendable (Data, CancellationToken, @escaping @Sendable (Double) -> Void) throws -> (Data?, String)) {
+                         work: @escaping @Sendable (Data, CancellationFlag, @escaping @Sendable (Double) -> Void) throws -> (Data?, String)) {
         guard busy == nil else { return }
-        let token = CancellationToken()
+        let token = CancellationFlag()
         busy = Busy(title: title, progress: 0, token: token)
         let data = copy.data
         Task { @MainActor in
@@ -565,7 +565,7 @@ import MySettingsKit
             busy = nil
             switch result {
             case .success((let newData, let message)):
-                if token.isCancelled { say(.info, "İşlem iptal edildi; belge değişmedi."); return }
+                if token.isRaised { say(.info, "İşlem iptal edildi; belge değişmedi."); return }
                 if let newData {
                     copy.commit(newData, label: label)
                     documentReplaced()
@@ -669,8 +669,8 @@ import MySettingsKit
         catch { fail(error) }
     }
 
-    /// Nashi dönüştürücüsü (Word, PowerPoint …) kaydedilmiş dosya üzerinde çalışır.
-    func convertWithNashi(_ format: String) {
+    /// Diğer biçimlere (Word, PowerPoint …) dönüştürme kaydedilmiş dosya üzerinde çalışır.
+    func convertSavedCopy(_ format: String) {
         if copy.isDirty || copy.wasEncrypted {
             say(.warning, copy.wasEncrypted
                 ? "Şifreli kaynak dönüştürülemez. Önce şifresiz bir kopya kaydedip onu dönüştürün."
@@ -731,7 +731,7 @@ import MySettingsKit
 
     /// Pencere kapatılmadan önce: kaydedilmemiş değişiklik varsa sor.
     func confirmClose() -> Bool {
-        if let busy { busy.token.cancel() }
+        if let busy { busy.token.raise() }
         guard copy.isDirty else { return true }
         let alert = NSAlert()
         alert.messageText = "\"\(copy.sourceURL.lastPathComponent)\" üzerindeki değişiklikler kaydedilsin mi?"

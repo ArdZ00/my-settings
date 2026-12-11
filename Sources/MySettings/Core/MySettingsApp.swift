@@ -1,7 +1,7 @@
 import SwiftUI
 import ServiceManagement
 import ConversionKit
-import NashiCore
+import MySettingsKit
 
 @main
 struct MySettingsApp: App {
@@ -12,39 +12,26 @@ struct MySettingsApp: App {
 
     init() {
         // Test/komut satırı:
-        //   MySettings --convert <format> <dosya>...
-        //   MySettings --tool <muteVideo|extractArchive|createPDF|splitPDF> <dosya>...
+        //   MySettings --convert <biçim> <dosya>...
+        //   MySettings --tool <muteVideo|extractArchive|createPDF|mergePDF|splitPDF> <dosya>...
         let args = CommandLine.arguments
-        let operation: NashiCore.Operation?
-        let start: Int
+        let job: (() throws -> [URL])?
         if let i = args.firstIndex(of: "--convert"), args.count > i + 2 {
-            operation = .convert(args[i + 1]); start = i + 2
+            let format = args[i + 1]
+            let inputs = args[(i + 2)...].map { URL(fileURLWithPath: $0) }
+            job = { try inputs.flatMap { try ConversionCatalog.convert($0, to: format) } }
         } else if let i = args.firstIndex(of: "--tool"), args.count > i + 2 {
-            operation = ToolKind(rawValue: args[i + 1]).map { .tool($0) }; start = i + 2
-            if operation == nil { fputs("HATA: bilinmeyen araç \(args[i + 1])\n", stderr); exit(64) }
-        } else {
-            operation = nil; start = 0
-        }
-        // Görseller, çarktaki gibi yeni motorla dönüştürülür.
-        if case .convert(let format)? = operation,
-           args[start...].allSatisfy({ ImageFormat(fileExtension: URL(fileURLWithPath: $0).pathExtension)?
-               .conversionTargets.contains(format.lowercased()) == true }) {
-            do {
-                for path in args[start...] {
-                    print(try ImageConversion.convert(URL(fileURLWithPath: path), to: format).path)
-                }
-                exit(0)
-            } catch {
-                fputs("HATA: \(error.localizedDescription)\n", stderr)
-                exit(1)
+            guard let tool = FileTool(rawValue: args[i + 1]) else {
+                fputs("HATA: bilinmeyen araç \(args[i + 1])\n", stderr); exit(64)
             }
+            let inputs = args[(i + 2)...].map { URL(fileURLWithPath: $0) }
+            job = { try tool.run(inputs) }
+        } else {
+            job = nil
         }
-        if let operation {
-            let request = ConversionRequest(inputs: args[start...].map { URL(fileURLWithPath: $0) },
-                                            operation: operation)
+        if let job {
             do {
-                let outputs = try ConversionEngine.run(request, token: CancellationToken()) { _, _ in }
-                outputs.forEach { print($0.path) }
+                try job().forEach { print($0.path) }
                 exit(0)
             } catch {
                 fputs("HATA: \(error.localizedDescription)\n", stderr)

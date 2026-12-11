@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 import Vision
 import CPDFium
 import ConversionKit
-import NashiCore
 
 // MARK: - Görselleştirme
 
@@ -55,11 +54,11 @@ extension PDFiumDocument {
 
     /// Sayfaları PNG/JPG olarak dışa aktarır; dosyalar `folder` içine yeni adlarla yazılır.
     public func exportPages(_ pages: [Int], format: String, dpi: Double, baseName: String, to folder: URL,
-                            token: CancellationToken, progress: (Double) -> Void) throws -> [URL] {
+                            token: CancellationFlag, progress: (Double) -> Void) throws -> [URL] {
         var outputs: [URL] = []
         let type = format == "png" ? UTType.png : UTType.jpeg
         for (n, index) in pages.enumerated() {
-            if token.isCancelled { throw PDFEditError.cancelled }
+            if token.isRaised { throw PDFEditError.cancelled }
             let image = try render(page: index, scale: dpi / 72)
             let url = OutputNaming.freeURL(for: folder.appendingPathComponent(baseName).appendingPathExtension("pdf"),
                                            extension: format, suffix: " - Sayfa \(index + 1)", in: folder)
@@ -140,11 +139,11 @@ public struct OCRReport: Sendable {
 extension PDFiumDocument {
     /// Sayfaları tanıyıp görünmez, seçilebilir/aranabilir metin katmanı ekler. Sayfanın görüntüsü değişmez.
     public func addOCRLayer(pages: [Int], dpi: Double = 300, languages: [String] = TextRecognizer.preferredLanguages,
-                            token: CancellationToken, progress: (Double) -> Void) throws -> OCRReport {
+                            token: CancellationFlag, progress: (Double) -> Void) throws -> OCRReport {
         var report = OCRReport()
         let font = try self.font(.standard)
         for (n, index) in pages.enumerated() {
-            if token.isCancelled { throw PDFEditError.cancelled }
+            if token.isRaised { throw PDFEditError.cancelled }
             // Görüntü kilit dışında tanınır (Vision yavaş); yalnızca PDFium çağrıları kilitli.
             let (image, w, h) = try withPage(index) { page -> (CGImage, Int, Int) in
                 let scale = dpi / 72
@@ -153,7 +152,7 @@ extension PDFiumDocument {
                 return (try renderBitmap(page: page, width: w, height: h), w, h)
             }
             let lines = try TextRecognizer.recognize(image, languages: languages)
-            if token.isCancelled { throw PDFEditError.cancelled }
+            if token.isRaised { throw PDFEditError.cancelled }
             report.text[index] = lines.map(\.text).joined(separator: "\n")
             report.pages.append(index)
             try withPage(index, generate: true) { page in

@@ -4,7 +4,6 @@ import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
 import ConversionKit
-import NashiCore
 
 public struct InfoRow: Identifiable, Hashable, Sendable {
     public let key: String
@@ -48,7 +47,7 @@ public enum FileInspector {
     /// - Parameter exiftool: Uygulama paketindeki `exiftool` betiği; nil ise meta veri bölümü atlanır.
     public static func inspect(_ url: URL, exiftool: URL? = nil) async -> FileReport {
         var sections: [InfoSection] = [general(url)]
-        let category = FileCategory.detect(url)
+        let category = FileKind.of(url)
         if category == .image, let section = image(url) { sections.append(section) }
         if category == .video || category == .audio, let section = await media(url) { sections.append(section) }
         if category == .pdf, let section = pdf(url) { sections.append(section) }

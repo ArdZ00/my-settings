@@ -1,6 +1,5 @@
 import SwiftUI
 import PDFKit
-import NashiCore
 import MySettingsKit
 
 /// PDF Merkezi: solda sayfalar, ortada belge, sağda seçili aracın ayarları.
@@ -73,7 +72,7 @@ private struct PDFToolbar: View {
                     Button("Metin (TXT) olarak…") { model.exportText() }
                     Menu("Diğer biçimler (kaydedilmiş dosyadan)") {
                         ForEach(["docx", "pptx", "xlsx", "pages", "epub", "md"], id: \.self) { f in
-                            Button(f.uppercased()) { model.convertWithNashi(f) }
+                            Button(f.uppercased()) { model.convertSavedCopy(f) }
                         }
                     }
                 }
@@ -230,7 +229,7 @@ private struct BusyOverlay: View {
                 } else {
                     ProgressView()
                 }
-                Button("İptal") { busy.token.cancel() }.keyboardShortcut(.cancelAction)
+                Button("İptal") { busy.token.raise() }.keyboardShortcut(.cancelAction)
             }
             .padding(24)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
