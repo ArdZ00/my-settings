@@ -1,6 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 import SwiftUI
+import ConversionKit
 import NashiCore
 import MySettingsKit
 
@@ -177,34 +178,34 @@ import MySettingsKit
     @Published private(set) var total = 0
     @Published private(set) var results: [URL: ImageJobResult] = [:]
     @Published private(set) var errors: [URL: String] = [:]
-    private var token: CancellationToken?
+    private var token: CancellationFlag?
 
     var outputs: [URL] { results.values.map(\.output) }
 
-    func run(_ files: [URL], work: @escaping @Sendable (URL, CancellationToken) throws -> ImageJobResult) {
+    func run(_ files: [URL], work: @escaping @Sendable (URL, CancellationFlag) throws -> ImageJobResult) {
         guard !running, !files.isEmpty else { return }
-        let token = CancellationToken()
+        let token = CancellationFlag()
         self.token = token
         running = true; done = 0; total = files.count; results = [:]; errors = [:]
         Task { @MainActor in
             for file in files {
-                if token.isCancelled { break }
+                if token.isRaised { break }
                 // Ağır iş arka planda; sonuçlar ana iş parçacığında yazılır.
                 switch await Task.detached(priority: .userInitiated, operation: { try work(file, token) }).result {
                 case .success(let result): results[file] = result
-                case .failure(let error): if !token.isCancelled { errors[file] = error.localizedDescription }
+                case .failure(let error): if !token.isRaised { errors[file] = error.localizedDescription }
                 }
                 done += 1
             }
             running = false
-            if !token.isCancelled, !results.isEmpty {
+            if !token.isRaised, !results.isEmpty {
                 NSSound(named: "Glass")?.play()
                 if AppSettings.shared.revealOutputs { NSWorkspace.shared.activateFileViewerSelecting(outputs) }
             }
         }
     }
 
-    func cancel() { token?.cancel() }
+    func cancel() { token?.raise() }
 }
 
 /// Pencereye dosya bırakmayı kabul eder.

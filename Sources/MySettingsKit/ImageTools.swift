@@ -1,7 +1,6 @@
 import Foundation
 import ImageIO
 import ConversionKit
-import NashiCore
 
 /// Desteklenen görsel uzantıları (sıkıştırma ve boyutlandırma).
 public enum ImageFiles {
@@ -50,24 +49,20 @@ public struct ImageJobResult: Equatable, Sendable {
 }
 
 public enum ImageCompressor {
-    /// Nashi'nin ImageEngine.compress fonksiyonunu kullanır: önce kalite düşürülür,
-    /// hedefe ulaşılamazsa çözünürlük kademeli küçültülür. Çıktı: "<ad> - Compressed.<uzantı>".
+    /// Önce kalite hedefe göre ayarlanır, yetmezse çözünürlük küçültülür (ConversionKit.ImageShrinker).
+    /// Çıktı: "<ad> - Compressed.<uzantı>", orijinalin yanında; orijinale dokunulmaz.
     public static func compress(_ input: URL, settings: CompressionSettings,
-                                token: CancellationToken = .init()) throws -> ImageJobResult {
+                                token: CancellationFlag = CancellationFlag()) throws -> ImageJobResult {
         guard ImageFiles.isEditable(input) else {
             throw ConversionError.notSupported("\(input.lastPathComponent): bu görsel biçimi sıkıştırılamıyor.")
         }
-        var options = OperationOptions()
-        options.quality = max(0.05, min(1, settings.quality))
-        options.targetBytes = settings.targetBytes
         let originalBytes = ImageFiles.fileSize(input)
         let originalSize = ImageFiles.pixelSize(input)
-        guard let output = try ImageEngine.compress(input, options: options, token: token).first else {
-            throw ConversionError.failed("Sıkıştırma çıktı üretmedi.")
-        }
-        return ImageJobResult(input: input, output: output,
-                              originalBytes: originalBytes, newBytes: ImageFiles.fileSize(output),
-                              originalSize: originalSize, newSize: ImageFiles.pixelSize(output))
+        let result = try ImageShrinker.shrink(input, quality: max(0.05, min(1, settings.quality)),
+                                              targetBytes: settings.targetBytes, cancel: token)
+        return ImageJobResult(input: input, output: result.output,
+                              originalBytes: originalBytes, newBytes: ImageFiles.fileSize(result.output),
+                              originalSize: originalSize, newSize: (result.width, result.height))
     }
 }
 
@@ -154,45 +149,28 @@ public enum ImageResizer {
 
     /// Çıktı: "<ad> - <G>x<Y>.<uzantı>" (orijinalin yanında, üzerine yazmaz).
     public static func resize(_ input: URL, settings: ResizeSettings,
-                              token: CancellationToken = .init()) throws -> ImageJobResult {
+                              token: CancellationFlag = CancellationFlag()) throws -> ImageJobResult {
         guard ImageFiles.isEditable(input) else {
             throw ConversionError.notSupported("\(input.lastPathComponent): bu görsel biçimi boyutlandırılamıyor.")
         }
-        try token.check()
+        try token.throwIfCancelled()
         let originalBytes = ImageFiles.fileSize(input)
-        let image = try ImageEngine.load(input)
+        let image = try ImageCodec.read(input)
         let target = targetSize(original: image.width, image.height, settings: settings)
-        try token.check()
+        try token.throwIfCancelled()
         let resized = (target.width == image.width && target.height == image.height)
-            ? image : try ImageEngine.resized(image, width: target.width, height: target.height)
+            ? image : try ImageCodec.scaled(image, width: target.width, height: target.height)
 
         var ext = settings.outputFormat ?? input.pathExtension.lowercased()
         if ext == "jpeg" { ext = "jpg" }
         if ext == "heif" { ext = "heic" }
         if ext == "tif" { ext = "tiff" }
         if !outputFormats.contains(ext), ext != "bmp" { ext = "jpg" }
-        let output = OutputNaming.freeURL(for: input, extension: ext, suffix: " - \(target.width)x\(target.height)")
-        try ImageEngine.write(resized, to: output, quality: settings.quality, metadata: metadata(of: input), token: token)
+        let planned = OutputNaming.freeURL(for: input, extension: ext, suffix: " - \(target.width)x\(target.height)")
+        let output = try ImageCodec.write(resized, to: planned, quality: settings.quality,
+                                          metadata: ImageCodec.metadata(of: input), metadataSource: input, cancel: token)
         return ImageJobResult(input: input, output: output,
                               originalBytes: originalBytes, newBytes: ImageFiles.fileSize(output),
                               originalSize: (image.width, image.height), newSize: (target.width, target.height))
-    }
-
-    /// EXIF/GPS gibi meta verileri korur; görüntü zaten döndürüldüğü için yön ve
-    /// eski piksel boyutları çıkarılır.
-    private static func metadata(of url: URL) -> CFDictionary? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              var p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return nil }
-        for key in [kCGImagePropertyOrientation, kCGImagePropertyPixelWidth, kCGImagePropertyPixelHeight] { p.removeValue(forKey: key) }
-        if var tiff = p[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
-            tiff.removeValue(forKey: kCGImagePropertyTIFFOrientation)
-            p[kCGImagePropertyTIFFDictionary] = tiff
-        }
-        if var exif = p[kCGImagePropertyExifDictionary] as? [CFString: Any] {
-            exif.removeValue(forKey: kCGImagePropertyExifPixelXDimension)
-            exif.removeValue(forKey: kCGImagePropertyExifPixelYDimension)
-            p[kCGImagePropertyExifDictionary] = exif
-        }
-        return p as CFDictionary
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import ServiceManagement
+import ConversionKit
 import NashiCore
 
 @main
@@ -23,6 +24,20 @@ struct MySettingsApp: App {
             if operation == nil { fputs("HATA: bilinmeyen araç \(args[i + 1])\n", stderr); exit(64) }
         } else {
             operation = nil; start = 0
+        }
+        // Görseller, çarktaki gibi yeni motorla dönüştürülür.
+        if case .convert(let format)? = operation,
+           args[start...].allSatisfy({ ImageFormat(fileExtension: URL(fileURLWithPath: $0).pathExtension)?
+               .conversionTargets.contains(format.lowercased()) == true }) {
+            do {
+                for path in args[start...] {
+                    print(try ImageConversion.convert(URL(fileURLWithPath: path), to: format).path)
+                }
+                exit(0)
+            } catch {
+                fputs("HATA: \(error.localizedDescription)\n", stderr)
+                exit(1)
+            }
         }
         if let operation {
             let request = ConversionRequest(inputs: args[start...].map { URL(fileURLWithPath: $0) },

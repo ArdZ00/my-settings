@@ -85,7 +85,7 @@ yazılacak; eski kod tamamen silinince README'deki Nashi satırı ve lisansı ka
 | Aşama | Kapsam | Durum |
 |---|---|---|
 | 1 | Altyapı (`Sources/ConversionKit`: hata, iptal, araç çalıştırma, araç bulma, bileşen indirme, adlandırma) ve çark (`WheelRing`, `WheelLabel`, `WheelSound`, `DragStartDetector`) | Tamamlandı |
-| 2 | Görsel dönüşümleri ve görsel meta verileri | Bekliyor |
+| 2 | Görsel dönüşümleri ve görsel meta verileri | Tamamlandı |
 | 3 | PDF dönüşümleri (mümkün olduğunca PDFium) | Bekliyor |
 | 4 | Ses ve video (ffmpeg), altyazı | Bekliyor |
 | 5 | Belge ve arşiv (LibreOffice, HTML→PDF, EPUB, Pages, ZIP …) | Bekliyor |
@@ -96,3 +96,11 @@ Aşama 1 notları:
 - İndirme artık akış olarak yapılıyor (boyut sınırı anında uygulanır); ZIP açma `ditto` ile.
 - Çark sesi dosyası kaldırıldı; tık sesi uygulama içinde üretiliyor.
 - `swift test` ağ testleri yalnızca `MYSETTINGS_NETWORK_TESTS=1` ile çalışır.
+
+Aşama 2 notları:
+- `Sources/ConversionKit/Images`: `ImageFormat`, `ImageCodec` (okuma/yazma, EXIF yönü, meta veri),
+  `ImageConversion` (görsel → görsel/PDF), `ImagePDF`, `ImageShrinker` (hedef boyuta sıkıştırma).
+- Çarktaki görsel dönüşümleri, Sıkıştır ve Boyutlandır pencereleri yeni motoru kullanıyor.
+- WebP yazmak için macOS kodlayıcısı yok; ffmpeg gerekir (eskisi gibi).
+- `LegacyComparisonTests`: eski ve yeni motor aynı girdilerden aynı ad, boyut ve meta veriyi,
+  çok küçük renk farkıyla üretiyor. Aşama 6'da NashiCore ile birlikte silinecek.

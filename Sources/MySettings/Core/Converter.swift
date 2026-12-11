@@ -2,7 +2,7 @@ import AppKit
 import ConversionKit
 import NashiCore
 
-/// Dönüşüm işini NashiCore'un ConversionEngine'ine verir; ilerlemeyi ve
+/// Dönüşüm işini yürütür (görseller: ConversionKit, diğerleri: henüz NashiCore); ilerlemeyi ve
 /// hataları arayüze yayınlar. Aynı anda tek iş çalışır.
 @MainActor final class Converter: ObservableObject {
     static let shared = Converter()
@@ -13,6 +13,8 @@ import NashiCore
     @Published private(set) var progress: Double?
 
     private var token: CancellationToken?
+    /// Yeni (ConversionKit) yoldaki işler için iptal işareti.
+    private var flag: CancellationFlag?
 
     private init() {}
 
@@ -34,7 +36,49 @@ import NashiCore
     ]
 
     func convert(_ inputs: [URL], to format: String) {
+        // Görsel → görsel/PDF: My Settings'in kendi motoru (ConversionKit).
+        if inputs.allSatisfy({ ImageFormat(url: $0)?.conversionTargets.contains(format.lowercased()) == true }) {
+            runImages(inputs, to: format.lowercased())
+            return
+        }
         run(inputs, operation: .convert(format), title: format.uppercased())
+    }
+
+    private func runImages(_ inputs: [URL], to format: String) {
+        guard !working, !inputs.isEmpty else { return }
+        let flag = CancellationFlag()
+        self.flag = flag
+        working = true
+        progress = 0
+        status = inputs.count == 1
+            ? "\(inputs[0].lastPathComponent) → \(format.uppercased())"
+            : "\(inputs.count) dosya → \(format.uppercased())"
+        Task { [weak self] in
+            var outputs: [URL] = []
+            var failures: [String] = []
+            for (index, input) in inputs.enumerated() {
+                if flag.isRaised { break }
+                let result = await Task.detached(priority: .userInitiated) {
+                    try ImageConversion.convert(input, to: format, cancel: flag)
+                }.result
+                switch result {
+                case .success(let url): outputs.append(url)
+                case .failure(let error):
+                    if !flag.isRaised { failures.append("\(input.lastPathComponent): \(error.localizedDescription)") }
+                }
+                self?.progress = Double(index + 1) / Double(inputs.count)
+            }
+            guard let self else { return }
+            self.flag = nil
+            if flag.isRaised {
+                self.working = false; self.progress = nil; self.status = ""
+            } else if failures.isEmpty {
+                self.finish(outputs: outputs)
+            } else {
+                if !outputs.isEmpty, AppSettings.shared.revealOutputs { NSWorkspace.shared.activateFileViewerSelecting(outputs) }
+                self.fail(ConversionError.failed(failures.joined(separator: "\n")), token: CancellationToken())
+            }
+        }
     }
 
     func runTool(_ inputs: [URL], kind: ToolKind) {
@@ -69,7 +113,7 @@ import NashiCore
         }
     }
 
-    func cancel() { token?.cancel() }
+    func cancel() { token?.cancel(); flag?.raise() }
 
     private func receive(_ value: Double, token: CancellationToken) {
         guard working, self.token === token else { return }
