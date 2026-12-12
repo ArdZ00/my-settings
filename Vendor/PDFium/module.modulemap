@@ -1,0 +1,5 @@
+module CPDFium [system] {
+    header "include/CPDFium.h"
+    link "pdfium"
+    export *
+}
