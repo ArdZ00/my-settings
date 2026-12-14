@@ -12,8 +12,14 @@ func render(_ size: Int) -> Data {
     let inset = s * 100 / 1024
     let rect = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
     let path = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.225, yRadius: rect.width * 0.225)
-    NSGradient(colors: [NSColor(calibratedRed: 0.36, green: 0.42, blue: 0.98, alpha: 1),
-                        NSColor(calibratedRed: 0.62, green: 0.30, blue: 0.93, alpha: 1)])!.draw(in: path, angle: -90)
+    // Yarı saydam mor zemin: arkadaki masaüstü/Dock görünür; ince açık kenar şekli belli eder.
+    NSGradient(colors: [NSColor(calibratedRed: 0.36, green: 0.42, blue: 0.98, alpha: 0.38),
+                        NSColor(calibratedRed: 0.62, green: 0.30, blue: 0.93, alpha: 0.38)])!.draw(in: path, angle: -90)
+    NSColor.white.withAlphaComponent(0.35).setStroke()
+    let border = NSBezierPath(roundedRect: rect.insetBy(dx: s * 0.004, dy: s * 0.004),
+                              xRadius: rect.width * 0.225, yRadius: rect.width * 0.225)
+    border.lineWidth = max(1, s * 0.008)
+    border.stroke()
     // Üç ayar sürgüsü.
     let lineWidth = rect.width * 0.07
     let knob = rect.width * 0.17
@@ -26,6 +32,13 @@ func render(_ size: Int) -> Data {
         line.move(to: NSPoint(x: x0, y: y)); line.line(to: NSPoint(x: x1, y: y)); line.stroke()
         let cx = x0 + (x1 - x0) * p
         NSColor.white.setFill()
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor(calibratedRed: 0.25, green: 0.15, blue: 0.5, alpha: 0.45)
+        shadow.shadowBlurRadius = s * 0.025
+        shadow.shadowOffset = NSSize(width: 0, height: -s * 0.006)
+        shadow.set()
+        defer { NSGraphicsContext.restoreGraphicsState() }
         NSBezierPath(ovalIn: NSRect(x: cx - knob / 2, y: y - knob / 2, width: knob, height: knob)).fill()
     }
     NSGraphicsContext.restoreGraphicsState()
