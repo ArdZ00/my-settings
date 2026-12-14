@@ -7,6 +7,8 @@ public enum DownloadableComponent: String, CaseIterable, Sendable {
     case media
     /// LibreOffice (Word, Excel, PowerPoint ↔ PDF)
     case office
+    /// yt-dlp + deno: bağlantıdan (YouTube …) ses/video indirme
+    case web
 
     /// `componentsRoot` altındaki klasör. Önceki sürümlerin kurduğu klasörlerle aynı
     /// adlar korunur; böylece daha önce indirilen bileşenler yeniden indirilmez.
@@ -14,6 +16,7 @@ public enum DownloadableComponent: String, CaseIterable, Sendable {
         switch self {
         case .media: return "media-v1"
         case .office: return "office-26.8.1"
+        case .web: return "web-2026.12.12"
         }
     }
 
@@ -22,6 +25,7 @@ public enum DownloadableComponent: String, CaseIterable, Sendable {
         switch self {
         case .media: return ["ffmpeg", "ffprobe"]
         case .office: return ["soffice"]
+        case .web: return ["yt-dlp", "deno"]
         }
     }
 
@@ -39,6 +43,8 @@ enum ComponentCatalog {
             case zippedExecutable(tool: String)
             /// DMG kalıbı; içinden `LibreOffice.app` kopyalanır.
             case diskImageApp(name: String)
+            /// Doğrudan çalıştırılabilir dosya; `tool` adıyla kaydedilir.
+            case executable(tool: String)
         }
         let label: String
         /// Sırayla denenecek adresler (ilk başarılı olan kullanılır).
@@ -51,6 +57,7 @@ enum ComponentCatalog {
         switch tool {
         case "ffmpeg", "ffprobe": return "\(DownloadableComponent.media.folderName)/\(tool)"
         case "soffice": return "\(DownloadableComponent.office.folderName)/LibreOffice.app/Contents/MacOS/soffice"
+        case "yt-dlp", "deno": return "\(DownloadableComponent.web.folderName)/\(tool)"
         default: return nil
         }
     }
@@ -80,6 +87,19 @@ enum ComponentCatalog {
                     URL(string: "https://download.documentfoundation.org/libreoffice/stable/26.8.1/mac/aarch64/LibreOffice_26.8.1_MacOS_aarch64.dmg")!,
                 ], sha256: "ca074e0b13571efb30a31fc531c5f95e997030637325e5d5de92d67aefdf0dfc",
                    form: .diskImageApp(name: "LibreOffice.app")),
+            ]
+        case .web:
+            // yt-dlp (Unlicense) resmî macOS yapısı ve deno (MIT): YouTube, imza çözümü için
+            // bir JavaScript çalışma ortamı ister. İkisi de GitHub sürüm sayfalarından.
+            return [
+                Package(label: "yt-dlp 2026.12.12", sources: [
+                    URL(string: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos")!,
+                ], sha256: "1f5896e8d8f6a29c97ce1b9831923284cbe852d086a52b9d7286065e5bbed619",
+                   form: .executable(tool: "yt-dlp")),
+                Package(label: "deno 2.9.9", sources: [
+                    URL(string: "https://github.com/denoland/deno/releases/download/v2.9.9/deno-aarch64-apple-darwin.zip")!,
+                ], sha256: "09a92f9c78ae8f6215631156dd5585f038aa81f9e20d185d6f8a7dcfe925e17f",
+                   form: .zippedExecutable(tool: "deno")),
             ]
         }
     }

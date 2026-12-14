@@ -160,7 +160,7 @@ struct MySettingsApp: App {
             return
         }
 
-        // Test: MySettings --open-tool <rename|compress|resize|info|pdf|ocr|md|clean|qr|textimage|wheel> <dosya>...
+        // Test: MySettings --open-tool <rename|compress|resize|info|link|pdf|ocr|md|clean|qr|textimage|wheel> <dosya>...
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--open-tool"), args.count > i + 2 {
             let files = args[(i + 2)...].prefix { !$0.hasPrefix("--") }.map { URL(fileURLWithPath: $0) }
@@ -169,6 +169,7 @@ struct MySettingsApp: App {
             case "compress": ToolLauncher.compressImages(files)
             case "resize": ToolLauncher.resizeImages(files)
             case "info": ToolLauncher.fileInfo(files)
+            case "link": ToolLauncher.linkDownload()   // dosya yerine herhangi bir değer verilebilir
             case "pdf":
                 // Test: --pdf-tool <araç> ile belirli araç seçili açılır.
                 let tool = args.firstIndex(of: "--pdf-tool").flatMap { args.count > $0 + 1 ? PDFEditorModel.Tool(rawValue: args[$0 + 1]) : nil }

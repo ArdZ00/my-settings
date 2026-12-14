@@ -54,6 +54,12 @@ import MySettingsKit
 
 /// Araçları açan tek giriş noktası (çark, menü ve Finder "Birlikte Aç" buradan geçer).
 @MainActor enum ToolLauncher {
+    static func linkDownload() {
+        ToolWindows.open(id: "link-download", title: "Bağlantıdan İndir", size: NSSize(width: 620, height: 520)) {
+            LinkDownloadView()
+        }
+    }
+
     static func batchRename(_ files: [URL]) {
         ToolWindows.open(id: "rename", title: "Toplu Yeniden Adlandır", size: NSSize(width: 960, height: 600)) {
             BatchRenameView(files: files)

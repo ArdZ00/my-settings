@@ -1,21 +1,35 @@
 import AppKit
 import ConversionKit
 
-/// Ses/video (ffmpeg) ve Office (LibreOffice) bileşenlerini My Settings'in kendi klasörüne kurar.
+/// Ses/video (ffmpeg), Office (LibreOffice) ve bağlantıdan indirme (yt-dlp) bileşenlerini My Settings'in kendi klasörüne kurar.
 /// İndirme yalnızca kullanıcı istediğinde yapılır; sürümler sabittir ve SHA-256 ile doğrulanır.
 @MainActor final class ToolInstaller: ObservableObject {
     static let shared = ToolInstaller()
 
     enum Component: String, CaseIterable, Identifiable {
-        case media, office
+        case media, office, web
         var id: String { rawValue }
-        var title: String { self == .media ? "Ses ve video (ffmpeg)" : "Office belgeleri (LibreOffice)" }
-        var detail: String {
-            self == .media
-                ? "MP3, MP4, MOV, GIF … dönüştürme ve videonun sesini kaldırma. Yaklaşık 150 MB."
-                : "Word, Excel, PowerPoint, Pages ↔ PDF dönüştürme. Yaklaşık 400 MB indirme, 800 MB disk."
+        var title: String {
+            switch self {
+            case .media: return "Ses ve video (ffmpeg)"
+            case .office: return "Office belgeleri (LibreOffice)"
+            case .web: return "Bağlantıdan indirme (yt-dlp)"
+            }
         }
-        var component: DownloadableComponent { self == .media ? .media : .office }
+        var detail: String {
+            switch self {
+            case .media: return "MP3, MP4, MOV, GIF … dönüştürme ve videonun sesini kaldırma. Yaklaşık 150 MB."
+            case .office: return "Word, Excel, PowerPoint, Pages ↔ PDF dönüştürme. Yaklaşık 400 MB indirme, 800 MB disk."
+            case .web: return "YouTube ve benzeri bağlantılardan MP3/MP4 indirme (yt-dlp + deno). Yaklaşık 80 MB; ses/video bileşeni de gerekir."
+            }
+        }
+        var component: DownloadableComponent {
+            switch self {
+            case .media: return .media
+            case .office: return .office
+            case .web: return .web
+            }
+        }
         /// Kurulu klasör adı.
         var folder: String { component.folderName }
     }

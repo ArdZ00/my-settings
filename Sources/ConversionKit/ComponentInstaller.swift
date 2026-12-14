@@ -75,6 +75,11 @@ public enum ComponentInstaller {
             try fm.moveItem(at: found, to: destination)
             try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: destination.path)
 
+        case .executable(let tool):
+            let destination = content.appendingPathComponent(tool)
+            try fm.moveItem(at: file, to: destination)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: destination.path)
+
         case .diskImageApp(let name):
             let mount = scratch.appendingPathComponent("mount", isDirectory: true)
             try fm.createDirectory(at: mount, withIntermediateDirectories: true)

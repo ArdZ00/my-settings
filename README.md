@@ -19,6 +19,7 @@ macOS için menü çubuğu uygulaması: fare kaydırma ayarı, dosya dönüştü
   - Metin temizleme (Türkçe büyük/küçük harf, sıralama, kırık satır birleştirme).
   - Canlı önizlemeli Markdown düzenleyici (HTML/PDF dışa aktarma).
   - QR kod ve metinden görsel üretme.
+- **Bağlantıdan indir:** YouTube (ve yt-dlp'nin desteklediği diğer siteler) bağlantısını yapıştırıp sesi MP3, videoyu MP4 olarak indirir. Kalite seçimi, oynatma listesi desteği, ilerleme ve iptal.
 - **Pano geçmişi (⌥V):**
   - Metin, görsel ve dosyalar; arama ve sabitleme.
   - Şifre alanlarından ve şifre yöneticilerinden gelen kopyalamalar kaydedilmez.
@@ -48,13 +49,13 @@ Uygulama ad-hoc imzalanır. Her yeniden kurulumda macOS Erişilebilirlik iznini 
 
 ### Ek bileşenler
 
-ffmpeg (ses/video) ve LibreOffice (Office belgeleri) depoda yoktur. Gerektiğinde Ayarlar ▸ Dönüştürme ▸ Bileşenler'den indirilir. Sürümleri sabittir ve SHA-256 ile doğrulanır. Kurulum yeri `~/Library/Application Support/My Settings/Tools`.
+ffmpeg (ses/video), LibreOffice (Office belgeleri) ve yt-dlp + deno (bağlantıdan indirme) depoda yoktur. Gerektiğinde Ayarlar ▸ Dönüştürme ▸ Bileşenler'den indirilir. Sürümleri sabittir ve SHA-256 ile doğrulanır. Kurulum yeri `~/Library/Application Support/My Settings/Tools`.
 
 ## Proje yapısı
 
 | Klasör | İçerik |
 |---|---|
-| `Sources/ConversionKit` | Dönüştürme altyapısı: harici araç çalıştırma, bileşen indirme, güvenli dosya adlandırma; görsel, ses/video, arşiv, altyazı, HTML → PDF, LibreOffice çalıştırıcı |
+| `Sources/ConversionKit` | Dönüştürme altyapısı: harici araç çalıştırma, bileşen indirme, güvenli dosya adlandırma; görsel, ses/video, arşiv, altyazı, HTML → PDF, LibreOffice çalıştırıcı, bağlantıdan (YouTube …) MP3/MP4 indirme |
 | `Sources/MySettingsKit` | Arayüzsüz, test edilen iş mantığı (dönüştürme kataloğu ve belgeler, PDF motoru, OCR, metin, pano) |
 | `Sources/MySettings` | Uygulama ve arayüz (SwiftUI + AppKit) |
 | `Tests/MySettingsKitTests` | XCTest testleri |
@@ -73,6 +74,7 @@ Ayrıntılı geliştirme notları: [PLAN.md](PLAN.md).
 | [ExifTool](https://exiftool.org) | Perl ile aynı koşullar (GPL veya Artistic) | `Resources/Tools/ExifTool/LICENSE` |
 | [cupertino-files](https://github.com/den-frie-vilje/cupertino-files) 0.4.0 (Pages dosya biçimi; içindeki boş tablo örneği [PicoDocs](https://github.com/PicoMLX/PicoDocs)'tan) | MIT | `Resources/ThirdParty/cupertino-files/LICENSE.txt` |
 | ffmpeg, LibreOffice | Depoda yok; kullanıcı isteğiyle resmî kaynaktan indirilir | |
+| yt-dlp (Unlicense), deno (MIT) | Depoda yok; bağlantıdan indirme için kullanıcı isteğiyle GitHub sürüm sayfasından indirilir | |
 
 ## Lisans
 

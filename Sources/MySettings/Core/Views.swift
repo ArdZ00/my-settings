@@ -31,6 +31,7 @@ struct MenuContent: View {
             .disabled(converter.working)
         Button("Dosya seç ve araç uygula…") { AppDelegate.shared?.chooseFiles(mode: .tools) }
             .disabled(converter.working)
+        Button("Bağlantıdan indir (YouTube → MP3/MP4)…") { ToolLauncher.linkDownload() }
         Button("Pano geçmişi (\(settings.clipboardHotKey.title))") { ClipboardPanelController.shared.show() }
             .disabled(!settings.clipboardEnabled)
         Button("PDF Merkezi…") {
