@@ -12,9 +12,10 @@ func render(_ size: Int) -> Data {
     let inset = s * 100 / 1024
     let rect = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
     let path = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.225, yRadius: rect.width * 0.225)
-    // Yarı saydam mor zemin: arkadaki masaüstü/Dock görünür; ince açık kenar şekli belli eder.
-    NSGradient(colors: [NSColor(calibratedRed: 0.36, green: 0.42, blue: 0.98, alpha: 0.38),
-                        NSColor(calibratedRed: 0.62, green: 0.30, blue: 0.93, alpha: 0.38)])!.draw(in: path, angle: -90)
+    // Yarı saydam siyah → mavi geçişli zemin: arkadaki masaüstü/Dock görünür.
+    NSGradient(colors: [NSColor(calibratedRed: 0.02, green: 0.03, blue: 0.06, alpha: 0.72),
+                        NSColor(calibratedRed: 0.05, green: 0.18, blue: 0.48, alpha: 0.62),
+                        NSColor(calibratedRed: 0.10, green: 0.45, blue: 0.95, alpha: 0.55)])!.draw(in: path, angle: -90)
     NSColor.white.withAlphaComponent(0.35).setStroke()
     let border = NSBezierPath(roundedRect: rect.insetBy(dx: s * 0.004, dy: s * 0.004),
                               xRadius: rect.width * 0.225, yRadius: rect.width * 0.225)
@@ -34,7 +35,7 @@ func render(_ size: Int) -> Data {
         NSColor.white.setFill()
         NSGraphicsContext.saveGraphicsState()
         let shadow = NSShadow()
-        shadow.shadowColor = NSColor(calibratedRed: 0.25, green: 0.15, blue: 0.5, alpha: 0.45)
+        shadow.shadowColor = NSColor(calibratedRed: 0.0, green: 0.05, blue: 0.2, alpha: 0.5)
         shadow.shadowBlurRadius = s * 0.025
         shadow.shadowOffset = NSSize(width: 0, height: -s * 0.006)
         shadow.set()
