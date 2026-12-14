@@ -17,6 +17,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN_DIR/$EXEC" "$OUT/Contents/MacOS/$EXEC"
 cp Resources/Info.plist "$OUT/Contents/Info.plist"
+cp Resources/AppIcon.icns "$OUT/Contents/Resources/AppIcon.icns"
 # Pages okuma/yazma: kendi köprümüz + cupertino-files (MIT)
 cp Resources/Pages/PagesBridge.js Resources/ThirdParty/cupertino-files/cupertino-files.js "$OUT/Contents/Resources/"
 mkdir -p "$OUT/Contents/Resources/licenses"

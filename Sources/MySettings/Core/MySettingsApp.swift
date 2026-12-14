@@ -160,7 +160,12 @@ struct MySettingsApp: App {
             return
         }
 
-        // Test: MySettings --open-tool <rename|compress|resize|info|link|pdf|ocr|md|clean|qr|textimage|wheel> <dosya>...
+        // Normal açılış: ana pencere (ayara bağlı). Test çalıştırmalarında açılmaz.
+        if !testRun, AppSettings.shared.showMainWindowAtLaunch { MainWindowController.shared.show() }
+        if CommandLine.arguments.contains("--main-window") { MainWindowController.shared.show() }
+        if CommandLine.arguments.contains("--main-window-selftest") { MainWindowController.selfTest(); return }
+
+        // Test: MySettings --open-tool <rename|compress|resize|info|main|link|pdf|ocr|md|clean|qr|textimage|wheel> <dosya>...
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--open-tool"), args.count > i + 2 {
             let files = args[(i + 2)...].prefix { !$0.hasPrefix("--") }.map { URL(fileURLWithPath: $0) }
@@ -169,6 +174,9 @@ struct MySettingsApp: App {
             case "compress": ToolLauncher.compressImages(files)
             case "resize": ToolLauncher.resizeImages(files)
             case "info": ToolLauncher.fileInfo(files)
+            case "main":   // --open-tool main <sayfa>
+                MainRouter.shared.page = MainRouter.Page(rawValue: files[0].lastPathComponent) ?? .home
+                MainWindowController.shared.show()
             case "link": ToolLauncher.linkDownload()   // dosya yerine herhangi bir değer verilebilir
             case "pdf":
                 // Test: --pdf-tool <araç> ile belirli araç seçili açılır.
@@ -223,11 +231,26 @@ struct MySettingsApp: App {
         panel.prompt = "Seç"
         panel.message = mode == .tools ? "Araç uygulanacak dosyaları seçin" : "Dönüştürülecek dosyaları seçin"
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
-        let frame = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
-        wheel.show(inputs: panel.urls, mode: mode, at: NSPoint(x: frame.midX, y: frame.midY), keyboard: true)
+        showWheel(for: panel.urls, mode: mode)
     }
 
-    /// Dock simgesi yok; Finder'dan "Birlikte Aç" ile gelen dosyalar için de çark açılır.
+    /// Çarkı ekranın ortasında, klavyeyle seçilebilir biçimde açar.
+    func showWheel(for urls: [URL], mode: WheelMode) {
+        guard !Converter.shared.working else { return }
+        let frame = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        wheel.show(inputs: urls, mode: mode, at: NSPoint(x: frame.midX, y: frame.midY), keyboard: true)
+    }
+
+    /// Dock simgesine ya da Finder'da uygulamaya tıklanınca ana pencere açılır.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MainWindowController.shared.show()
+        return false
+    }
+
+    /// Pencere kapanınca uygulama kapanmaz; menü çubuğunda çalışmaya devam eder.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Finder'dan "Birlikte Aç" ile gelen dosyalar için de çark açılır.
     func application(_ application: NSApplication, open urls: [URL]) {
         let files = urls.filter(\.isFileURL)
         guard !files.isEmpty else { return }

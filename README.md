@@ -4,6 +4,7 @@ macOS için menü çubuğu uygulaması: fare kaydırma ayarı, dosya dönüştü
 
 ## Özellikler
 
+- **Ana pencere:** Dock'tan ya da Finder'dan açılan, kenar çubuklu bir pencere; tüm araçlar ve ayarlar burada. Pencereyi kapatınca ya da küçültünce Dock'tan kalkar, uygulama menü çubuğunda çalışmaya devam eder.
 - **Kaydırma:** Fare tekerinin yönünü ters çevirir, trackpad'in doğal kaydırması olduğu gibi kalır.
 - **Dönüştürme çarkı (⇧ + sürükle):** Dosyayı sürüklerken Shift'e basınca açılan çarkla görsel, ses, video, belge ve arşiv dönüşümleri.
 - **Araçlar çarkı (⌘ + sürükle):** Seçili dosyalara uyan araçlar. Görsel sıkıştırma ve boyutlandırma, PDF birleştirme ve bölme, toplu yeniden adlandırma, dosya bilgisi, metin çıkarma, Markdown önizleme.

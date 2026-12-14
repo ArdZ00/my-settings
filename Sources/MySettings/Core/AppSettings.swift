@@ -75,6 +75,9 @@ final class AppSettings: ObservableObject {
     @Published var clipboardIgnoredApps: [String] { didSet { defaults.set(clipboardIgnoredApps, forKey: Keys.clipboardIgnoredApps) } }
     @Published var clipboardHotKey: HotKey { didSet { defaults.set(clipboardHotKey.storage, forKey: Keys.clipboardHotKey) } }
 
+    /// Uygulama açılırken ana pencere gösterilsin mi? (Kapalıyken yalnızca menü çubuğunda başlar.)
+    @Published var showMainWindowAtLaunch: Bool { didSet { defaults.set(showMainWindowAtLaunch, forKey: Keys.showMainWindowAtLaunch) } }
+
     /// İlk açılışta "oturum açılışında başlat" otomatik ayarlandı mı?
     var didInitialLoginSetup: Bool {
         get { defaults.bool(forKey: Keys.didInitialLoginSetup) }
@@ -99,6 +102,7 @@ final class AppSettings: ObservableObject {
         static let clipboardPasteOnSelect = "clipboardPasteOnSelect"
         static let clipboardIgnoredApps = "clipboardIgnoredApps"
         static let clipboardHotKey = "clipboardHotKey"
+        static let showMainWindowAtLaunch = "showMainWindowAtLaunch"
     }
 
     private init() {
@@ -119,7 +123,9 @@ final class AppSettings: ObservableObject {
             Keys.clipboardPasteOnSelect: true,
             Keys.clipboardIgnoredApps: ClipboardPrivacy.defaultIgnoredApps,
             Keys.clipboardHotKey: HotKey.optionV.storage,
+            Keys.showMainWindowAtLaunch: true,
         ])
+        showMainWindowAtLaunch = defaults.bool(forKey: Keys.showMainWindowAtLaunch)
         clipboardEnabled = defaults.bool(forKey: Keys.clipboardEnabled)
         clipboardLimit = max(10, defaults.integer(forKey: Keys.clipboardLimit))
         clipboardImages = defaults.bool(forKey: Keys.clipboardImages)

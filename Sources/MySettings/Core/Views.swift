@@ -20,6 +20,9 @@ struct MenuContent: View {
             Divider()
         }
 
+        Button("My Settings penceresini aç") { MainWindowController.shared.show() }
+        Divider()
+
         Toggle("Fare kaydırmasını ters çevir", isOn: $settings.enabled)
         Toggle("Dönüştürme çarkı (\(settings.converterModifier.title) + sürükle)", isOn: $settings.converterEnabled)
         Toggle("Araçlar çarkı (\(settings.toolsModifier.title) + sürükle)", isOn: $settings.toolsEnabled)
@@ -112,6 +115,42 @@ struct SettingsView: View {
                 .tabItem { Label("Genel", systemImage: "gearshape") }.tag("general")
         }
         .frame(width: 560)
+    }
+}
+
+/// Ana penceredeki Ayarlar sayfası: aynı sekmeler, pencere içinde düz seçiciyle.
+struct EmbeddedSettingsView: View {
+    @ObservedObject private var router = SettingsRouter.shared
+    private let tabs: [(String, String, String)] = [
+        ("scroll", "Kaydırma", "computermouse"), ("convert", "Dönüştürme", "arrow.triangle.2.circlepath"),
+        ("tools", "Araçlar", "wrench.and.screwdriver"), ("pdf", "PDF", "doc.richtext"),
+        ("text", "Metin", "text.viewfinder"), ("clipboard", "Pano", "list.clipboard"), ("general", "Genel", "gearshape"),
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $router.tab) {
+                ForEach(tabs, id: \.0) { Text($0.1).tag($0.0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding([.horizontal, .top], 20)
+            ScrollView {
+                Group {
+                    switch router.tab {
+                    case "convert": ConvertSettingsTab()
+                    case "tools": ToolsSettingsTab()
+                    case "pdf": PDFSettingsTab()
+                    case "text": TextSettingsTab()
+                    case "clipboard": ClipboardSettingsTab()
+                    case "general": GeneralSettingsTab()
+                    default: ScrollSettingsTab()
+                    }
+                }
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity)
+            }
+        }
     }
 }
 
@@ -250,12 +289,13 @@ private struct ToolsSettingsTab: View {
 }
 
 private struct GeneralSettingsTab: View {
+    @EnvironmentObject private var settings: AppSettings
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var loginError: String?
 
     var body: some View {
         Form {
-            Section("Genel") {
+            Section {
                 Toggle("Oturum açılışında başlat", isOn: Binding(
                     get: { launchAtLogin },
                     set: { newValue in
@@ -266,6 +306,10 @@ private struct GeneralSettingsTab: View {
                 if let loginError {
                     Text(loginError).font(.footnote).foregroundStyle(.red)
                 }
+                Toggle("Açılışta ana pencereyi göster", isOn: $settings.showMainWindowAtLaunch)
+            } footer: {
+                Text("Ana pencere açıkken uygulama Dock'ta görünür. Pencereyi kapatınca ya da küçültünce Dock'tan kalkar ve menü çubuğunda çalışmaya devam eder. Kapalıyken uygulama oturum açılışında yalnızca menü çubuğunda başlar.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
